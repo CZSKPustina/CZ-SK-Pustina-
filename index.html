@@ -1,0 +1,2445 @@
+<!DOCTYPE html>
+<html lang="cs" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CZ/SK PUSTINA | DayZ Chernarus Server</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Rajdhani', 'sans-serif'],
+          },
+          colors: {
+            pustina: {
+              bg: '#080b10',
+              panel: '#0f141c',
+              card: '#151c27',
+              border: '#243042',
+              amber: '#f59e0b',
+              copper: '#f97316',
+              copperHover: '#fb923c',
+              ice: '#38bdf8',
+              signal: '#34d399',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Post-apokalyptický DayZ motiv se zimními a oranžovými akcenty */
+    body {
+      background-color: #080b10;
+      color: #e2e8f0;
+    }
+    .tactical-bg {
+      background-image:
+        radial-gradient(circle at 50% -15%, rgba(56, 189, 248, 0.10) 0%, rgba(8, 11, 16, 0) 55%),
+        radial-gradient(circle at 85% 15%, rgba(249, 115, 22, 0.09) 0%, rgba(8, 11, 16, 0) 45%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* ===== VANOCE START – vánoční styly ===== */
+    .xmas-card {
+      background:
+        radial-gradient(circle at 10% 0%, rgba(239, 68, 68, 0.22) 0%, rgba(8, 11, 16, 0) 55%),
+        radial-gradient(circle at 95% 100%, rgba(34, 197, 94, 0.16) 0%, rgba(8, 11, 16, 0) 50%),
+        #151c27;
+    }
+    .xmas-snow { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .xmas-snow span {
+      position: absolute; top: -10px; color: rgba(255, 255, 255, 0.75);
+      animation: xmas-fall linear infinite;
+    }
+    @keyframes xmas-fall {
+      to { transform: translateY(420px) rotate(180deg); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { .xmas-snow { display: none; } }
+    /* ===== VANOCE END ===== */
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-pustina-copper selection:text-white min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- Toast notifikace (nahrazuje alert()) -->
+  <div id="toast-box" role="status" aria-live="polite"
+       class="fixed bottom-6 right-4 left-4 sm:left-auto sm:w-80 z-50 transform translate-y-16 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-pustina-card border border-pustina-signal/60 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-pustina-signal/20 text-pustina-signal flex items-center justify-center shrink-0">
+        <i id="toast-icon" class="fa-solid fa-check"></i>
+      </div>
+      <div>
+        <p id="toast-title" class="text-sm font-semibold text-white">Hotovo</p>
+        <p id="toast-message" class="text-xs text-gray-300">Akce byla provedena.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Horní navigace s mobilním posuvníkem -->
+  <header class="sticky top-0 z-40 bg-pustina-bg/95 backdrop-blur-md border-b border-pustina-border">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Logo a název serveru -->
+        <a href="#prehled" data-nav="prehled" class="flex items-center gap-3 shrink-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-pustina-copper to-amber-600 flex items-center justify-center text-white font-display font-bold text-xl shadow-lg shadow-pustina-copper/25">
+            P
+          </div>
+          <div>
+            <span class="font-display font-bold text-lg sm:text-xl tracking-wider text-white block leading-none">
+              CZ/SK <span class="text-pustina-copper">PUSTINA</span>
+            </span>
+            <span class="text-[11px] uppercase tracking-widest text-sky-300/80 font-medium">DAYZ • CHERNARUS</span>
+          </div>
+        </a>
+
+        <!-- Desktopová navigace -->
+        <nav aria-label="Hlavní kategorie" class="hidden xl:flex items-center gap-1 text-xs font-semibold">
+          <a href="#prehled" data-nav="prehled" class="nav-link px-3 py-2 rounded-xl transition">Přehled</a>
+          <a href="#vanoce" data-nav="vanoce" class="nav-link px-3 py-2 rounded-xl transition">🎄 Vánoce</a><!-- VANOCE -->
+          <a href="#pomocnik" data-nav="pomocnik" class="nav-link px-3 py-2 rounded-xl transition">Herní pomocník & tipy</a>
+          <a href="#novinky" data-nav="novinky" class="nav-link px-3 py-2 rounded-xl transition">Novinky & Mechaniky</a>
+          <a href="#obchod" data-nav="obchod" class="nav-link px-3 py-2 rounded-xl transition">Obchod & tipy</a>
+          <a href="#odmeny" data-nav="odmeny" class="nav-link px-3 py-2 rounded-xl transition">Odměny</a>
+          <a href="#pravidla" data-nav="pravidla" class="nav-link px-3 py-2 rounded-xl transition">Pravidla</a>
+          <a href="#podpora" data-nav="podpora" class="nav-link px-3 py-2 rounded-xl transition">Podpora / Donate</a>
+        </nav>
+
+        <!-- Discord odkaz + mobilní menu -->
+        <div class="flex items-center gap-2 shrink-0">
+          <a href="https://discord.gg/D6yV8ax4hY" target="_blank" rel="noopener noreferrer"
+             class="inline-flex items-center gap-2 bg-[#5865F2] hover:bg-[#4752C4] text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl transition shadow-md">
+            <i class="fa-brands fa-discord text-base"></i>
+            <span>Discord</span>
+          </a>
+
+          <button id="mobile-drawer-btn" type="button" aria-label="Otevřít seznam kategorií"
+                  class="xl:hidden p-3 rounded-xl bg-pustina-card border border-pustina-border text-gray-200 hover:text-white active:scale-95 transition cursor-pointer">
+            <i id="mobile-drawer-icon" class="fa-solid fa-bars text-base"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobilní a tabletová horizontálně posuvná pilulková navigace -->
+      <div class="xl:hidden flex items-center gap-2 overflow-x-auto no-scrollbar py-2.5 border-t border-pustina-border/70 text-xs font-semibold">
+        <a href="#prehled" data-nav="prehled" class="nav-link shrink-0 px-3.5 py-2 rounded-full transition">Přehled</a>
+        <a href="#vanoce" data-nav="vanoce" class="nav-link shrink-0 px-3.5 py-2 rounded-full transition">🎄 Vánoce</a><!-- VANOCE -->
+        <a href="#pomocnik" data-nav="pomocnik" class="nav-link shrink-0 px-3.5 py-2 rounded-full transition">Herní pomocník & tipy</a>
+        <a href="#novinky" data-nav="novinky" class="nav-link shrink-0 px-3.5 py-2 rounded-full transition">Novinky & Mechaniky</a>
+        <a href="#obchod" data-nav="obchod" class="nav-link shrink-0 px-3.5 py-2 rounded-full transition">Obchod & tipy</a>
+        <a href="#odmeny" data-nav="odmeny" class="nav-link shrink-0 px-3.5 py-2 rounded-full transition">Hodinové & Denní odměny</a>
+        <a href="#pravidla" data-nav="pravidla" class="nav-link shrink-0 px-3.5 py-2 rounded-full transition">Pravidla & Stavba base</a>
+        <a href="#podpora" data-nav="podpora" class="nav-link shrink-0 px-3.5 py-2 rounded-full transition">Podpora / Donate</a>
+        <a href="#pravni-info" data-nav="pravni-info" class="nav-link shrink-0 px-3.5 py-2 rounded-full transition">Právní info & GDPR</a>
+      </div>
+    </div>
+
+    <!-- Mobilní rozbalovací seznam kategorií -->
+    <div id="mobile-drawer" class="hidden xl:hidden bg-pustina-panel border-b border-pustina-border px-4 py-3 space-y-1.5">
+      <a href="#prehled" data-nav="prehled" class="nav-link block px-4 py-3 rounded-xl text-sm font-semibold">Přehled serveru</a>
+      <a href="#vanoce" data-nav="vanoce" class="nav-link block px-4 py-3 rounded-xl text-sm font-semibold">🎄 Vánoce Pustina</a><!-- VANOCE -->
+      <a href="#pomocnik" data-nav="pomocnik" class="nav-link block px-4 py-3 rounded-xl text-sm font-semibold">Herní pomocník & tipy</a>
+      <a href="#novinky" data-nav="novinky" class="nav-link block px-4 py-3 rounded-xl text-sm font-semibold">Novinky & Mechaniky</a>
+      <a href="#obchod" data-nav="obchod" class="nav-link block px-4 py-3 rounded-xl text-sm font-semibold">Obchod & tipy</a>
+      <a href="#odmeny" data-nav="odmeny" class="nav-link block px-4 py-3 rounded-xl text-sm font-semibold">Hodinové & Denní odměny</a>
+      <a href="#pravidla" data-nav="pravidla" class="nav-link block px-4 py-3 rounded-xl text-sm font-semibold">Pravidla & Stavba base</a>
+      <a href="#podpora" data-nav="podpora" class="nav-link block px-4 py-3 rounded-xl text-sm font-semibold">Podpora / Donate</a>
+      <a href="#pravni-info" data-nav="pravni-info" class="nav-link block px-4 py-3 rounded-xl text-sm font-semibold">Právní info & GDPR</a>
+    </div>
+  </header>
+
+  <!-- HLAVNÍ OBSAH -->
+  <main class="tactical-bg flex-1">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+
+      <!-- ========================================================= -->
+      <!-- 1. PŘEHLED (#prehled)                                     -->
+      <!-- ========================================================= -->
+      <section id="view-prehled" data-view="prehled" class="page-view space-y-6 sm:space-y-8">
+
+        <!-- ===== VANOCE START – vánoční banner na přehledu (po Vánocích smazat celý blok) ===== -->
+        <a href="#vanoce" data-nav="vanoce" class="xmas-card block relative overflow-hidden rounded-2xl border border-red-500/40 p-5 sm:p-6 transition hover:border-red-400/70 group">
+          <div class="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div class="w-14 h-14 shrink-0 rounded-2xl bg-red-600/20 border border-red-500/40 flex items-center justify-center text-3xl">🎄</div>
+              <div>
+                <span class="text-xs font-semibold uppercase tracking-widest text-red-300">Probíhá vánoční event</span>
+                <p class="font-display font-bold text-2xl sm:text-3xl text-white leading-tight">Vánoce na Pustině</p>
+                <p class="text-sm text-gray-300">Stromky s dárky, Santa crashe a dárky od Ježíška na Štědrý den.</p>
+              </div>
+            </div>
+            <span class="inline-flex items-center gap-2 self-start sm:self-auto px-4 py-2.5 rounded-xl bg-red-600 group-hover:bg-red-500 text-white text-sm font-semibold transition">
+              Zobrazit event <i class="fa-solid fa-arrow-right"></i>
+            </span>
+          </div>
+        </a>
+        <!-- ===== VANOCE END ===== -->
+
+        <!-- Hlavní přehledová karta serveru -->
+        <div class="bg-pustina-panel/95 border border-pustina-border rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6">
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-3">
+              <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pustina-card border border-pustina-border text-xs font-semibold tracking-wider uppercase text-pustina-signal">
+                <span class="w-2 h-2 rounded-full bg-pustina-signal"></span>
+                <span>CHERNARUS • CZ/SK KOMUNITNÍ SERVER</span>
+              </span>
+              <span class="px-3 py-1 rounded-full bg-pustina-ice/10 border border-pustina-ice/30 text-xs font-semibold text-pustina-ice">
+                Striktně Anti-Pay-to-Win
+              </span>
+            </div>
+
+            <h1 class="font-display font-bold text-4xl sm:text-6xl text-white tracking-tight leading-none">
+              CZ/SK <span class="text-pustina-copper">PUSTINA</span>
+            </h1>
+          </div>
+
+          <p class="text-base sm:text-lg text-gray-300 leading-relaxed max-w-3xl">
+            Přehledný informační rozcestník komunitního DayZ serveru <strong class="text-white">CZ/SK PUSTINA</strong> na mapě <strong class="text-white">Chernarus</strong>. Najdete zde pravidla, návody k virtuálním garážím, hráčskému bazaru v Otmelu, solárním okruhům, těžbě, eventům, receptům i přehled odměn.
+          </p>
+
+          <!-- Základní údaje o připojení -->
+          <div class="bg-pustina-card border border-pustina-border rounded-2xl p-4 sm:p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-pustina-border">
+              <div class="flex items-center gap-2.5">
+                <span class="w-3 h-3 rounded-full bg-pustina-signal"></span>
+                <span class="font-display font-bold text-lg sm:text-xl text-white tracking-wide">
+                  Informace k připojení na server
+                </span>
+              </div>
+              <span class="text-xs text-gray-400 font-mono">DayZ Standalone • PC</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+              <div class="bg-pustina-bg/90 border border-pustina-border rounded-xl p-3.5 sm:p-4">
+                <span class="text-[11px] uppercase tracking-wider text-gray-400 block mb-1">Mapa</span>
+                <p class="font-display font-bold text-xl sm:text-2xl text-white">Chernarus</p>
+              </div>
+
+              <div class="bg-pustina-bg/90 border border-pustina-border rounded-xl p-3.5 sm:p-4">
+                <span class="text-[11px] uppercase tracking-wider text-gray-400 block mb-1">Kapacita</span>
+                <p class="font-mono font-bold text-xl sm:text-2xl text-pustina-signal">40 slotů</p>
+              </div>
+
+              <div class="bg-pustina-bg/90 border border-pustina-border rounded-xl p-3.5 sm:p-4">
+                <span class="text-[11px] uppercase tracking-wider text-gray-400 block mb-1">IP adresa a port</span>
+                <code id="server-ip-text" class="font-mono font-bold text-sm sm:text-base text-pustina-ice block break-all">
+                  185.180.2.92:27581
+                </code>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <button type="button" onclick="copyServerIP(this)"
+                      class="flex items-center justify-center gap-2.5 w-full bg-pustina-copper hover:bg-pustina-copperHover active:scale-[0.99] text-white font-semibold py-3.5 px-5 rounded-xl transition shadow-lg shadow-pustina-copper/20 cursor-pointer">
+                <i class="fa-regular fa-copy text-lg"></i>
+                <span class="btn-label">Kopírovat IP adresu (185.180.2.92:27581)</span>
+              </button>
+
+              <a href="https://discord.gg/D6yV8ax4hY" target="_blank" rel="noopener noreferrer"
+                 class="flex items-center justify-center gap-2.5 w-full bg-[#5865F2] hover:bg-[#4752C4] active:scale-[0.99] text-white font-semibold py-3.5 px-5 rounded-xl transition shadow-lg shadow-[#5865F2]/20">
+                <i class="fa-brands fa-discord text-lg"></i>
+                <span>Připojit se na Discord</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- TÝM SERVERU CZ/SK PUSTINA (4 samostatné karty) -->
+        <div class="bg-pustina-panel border border-pustina-border rounded-2xl p-6 sm:p-7">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-widest text-pustina-amber">Vedení & Podpora</span>
+              <h2 class="font-display font-bold text-2xl sm:text-3xl text-white">Tým serveru CZ/SK PUSTINA</h2>
+            </div>
+            <span class="text-xs text-gray-400">Tickety a podporu řešíme přes Discord</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- 1. Johny2000 -->
+            <div class="bg-pustina-card border border-pustina-amber/35 rounded-xl p-5 space-y-3">
+              <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-pustina-amber/15 text-pustina-amber flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-crown text-lg"></i>
+                </div>
+                <div>
+                  <span class="text-xs uppercase tracking-wider text-pustina-amber font-semibold block">Majitel</span>
+                  <p class="font-display font-bold text-xl text-white leading-tight">Johny2000</p>
+                </div>
+              </div>
+              <div class="pt-3 border-t border-pustina-border/70 space-y-2 text-xs sm:text-sm">
+                <div>
+                  <span class="text-gray-400 font-medium block text-[11px] uppercase tracking-wider">Hlavní činnost</span>
+                  <p class="text-gray-200 mt-0.5">vše + správce webu</p>
+                </div>
+                <div>
+                  <span class="text-gray-400 font-medium block text-[11px] uppercase tracking-wider">Přístupy</span>
+                  <div class="flex flex-wrap gap-1.5 mt-1">
+                    <span class="px-2.5 py-0.5 rounded-md bg-pustina-amber/15 border border-pustina-amber/30 text-pustina-amber font-mono text-xs font-semibold">vše</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. IceBreaker97 -->
+            <div class="bg-pustina-card border border-pustina-ice/35 rounded-xl p-5 space-y-3">
+              <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-pustina-ice/15 text-pustina-ice flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-user-shield text-lg"></i>
+                </div>
+                <div>
+                  <span class="text-xs uppercase tracking-wider text-pustina-ice font-semibold block">hlavní Admin</span>
+                  <p class="font-display font-bold text-xl text-white leading-tight">IceBreaker97</p>
+                </div>
+              </div>
+              <div class="pt-3 border-t border-pustina-border/70 space-y-2 text-xs sm:text-sm">
+                <div>
+                  <span class="text-gray-400 font-medium block text-[11px] uppercase tracking-wider">Hlavní činnost</span>
+                  <p class="text-gray-200 mt-0.5">databáze serveru, stavby objektů</p>
+                </div>
+                <div>
+                  <span class="text-gray-400 font-medium block text-[11px] uppercase tracking-wider">Přístupy</span>
+                  <div class="flex flex-wrap gap-1.5 mt-1">
+                    <span class="px-2.5 py-0.5 rounded-md bg-pustina-ice/15 border border-pustina-ice/30 text-pustina-ice font-mono text-xs font-semibold">VPP</span>
+                    <span class="px-2.5 py-0.5 rounded-md bg-pustina-ice/15 border border-pustina-ice/30 text-pustina-ice font-mono text-xs font-semibold">LB Master</span>
+                    <span class="px-2.5 py-0.5 rounded-md bg-pustina-ice/15 border border-pustina-ice/30 text-pustina-ice font-mono text-xs font-semibold">CF</span>
+                    <span class="px-2.5 py-0.5 rounded-md bg-pustina-ice/15 border border-pustina-ice/30 text-pustina-ice font-mono text-xs font-semibold">Hosting</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Maty91CZ -->
+            <div class="bg-pustina-card border border-pustina-signal/35 rounded-xl p-5 space-y-3">
+              <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-pustina-signal/15 text-pustina-signal flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-code text-lg"></i>
+                </div>
+                <div>
+                  <span class="text-xs uppercase tracking-wider text-pustina-signal font-semibold block">Admin</span>
+                  <p class="font-display font-bold text-xl text-white leading-tight">Maty91CZ</p>
+                </div>
+              </div>
+              <div class="pt-3 border-t border-pustina-border/70 space-y-2 text-xs sm:text-sm">
+                <div>
+                  <span class="text-gray-400 font-medium block text-[11px] uppercase tracking-wider">Hlavní činnost</span>
+                  <p class="text-gray-200 mt-0.5">databáze serveru, správa a vývoj pustina módů</p>
+                </div>
+                <div>
+                  <span class="text-gray-400 font-medium block text-[11px] uppercase tracking-wider">Přístupy</span>
+                  <div class="flex flex-wrap gap-1.5 mt-1">
+                    <span class="px-2.5 py-0.5 rounded-md bg-pustina-signal/15 border border-pustina-signal/30 text-pustina-signal font-mono text-xs font-semibold">VPP</span>
+                    <span class="px-2.5 py-0.5 rounded-md bg-pustina-signal/15 border border-pustina-signal/30 text-pustina-signal font-mono text-xs font-semibold">LB Master</span>
+                    <span class="px-2.5 py-0.5 rounded-md bg-pustina-signal/15 border border-pustina-signal/30 text-pustina-signal font-mono text-xs font-semibold">CF</span>
+                    <span class="px-2.5 py-0.5 rounded-md bg-pustina-signal/15 border border-pustina-signal/30 text-pustina-signal font-mono text-xs font-semibold">Hosting</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. Majkl -->
+            <div class="bg-pustina-card border border-pustina-copper/35 rounded-xl p-5 space-y-3">
+              <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-pustina-copper/15 text-pustina-copper flex items-center justify-center shrink-0">
+                  <i class="fa-solid fa-headset text-lg"></i>
+                </div>
+                <div>
+                  <span class="text-xs uppercase tracking-wider text-pustina-copper font-semibold block">Admin</span>
+                  <p class="font-display font-bold text-xl text-white leading-tight">Majkl</p>
+                </div>
+              </div>
+              <div class="pt-3 border-t border-pustina-border/70 space-y-2 text-xs sm:text-sm">
+                <div>
+                  <span class="text-gray-400 font-medium block text-[11px] uppercase tracking-wider">Hlavní činnost</span>
+                  <p class="text-gray-200 mt-0.5">dohled nad dodržováním pravidel, podpora hráčům in-game</p>
+                </div>
+                <div>
+                  <span class="text-gray-400 font-medium block text-[11px] uppercase tracking-wider">Přístupy</span>
+                  <div class="flex flex-wrap gap-1.5 mt-1">
+                    <span class="px-2.5 py-0.5 rounded-md bg-pustina-copper/15 border border-pustina-copper/30 text-pustina-copper font-mono text-xs font-semibold">VPP</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rychlé rozcestníky kategorií (7 čistých karet) -->
+        <div>
+          <h2 class="font-display font-bold text-2xl text-white mb-4">Kategorie serveru</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- ===== VANOCE START – karta kategorie ===== -->
+            <a href="#vanoce" data-nav="vanoce" class="bg-pustina-card hover:bg-pustina-panel border border-red-500/40 hover:border-red-400/70 rounded-2xl p-5 transition group">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-red-300 font-semibold text-sm"><i class="fa-solid fa-gift mr-1.5"></i>Sezónní event</span>
+                <i class="fa-solid fa-arrow-right text-gray-400 group-hover:text-white group-hover:translate-x-1 transition"></i>
+              </div>
+              <h3 class="font-display font-bold text-xl text-white mb-1">🎄 Vánoce Pustina</h3>
+              <p class="text-xs sm:text-sm text-gray-400">Vánoční stromeček na base, ozdoby, Santa crashe a prémiový dárek na Štědrý den.</p>
+            </a>
+            <!-- ===== VANOCE END ===== -->
+
+            <!-- 1. Herní pomocník & tipy -->
+            <a href="#pomocnik" data-nav="pomocnik" class="bg-pustina-card hover:bg-pustina-panel border border-pustina-border hover:border-pustina-amber/60 rounded-2xl p-5 transition group">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-pustina-amber font-semibold text-sm"><i class="fa-solid fa-book-open mr-1.5"></i>Průvodce & Návody</span>
+                <i class="fa-solid fa-arrow-right text-gray-400 group-hover:text-white group-hover:translate-x-1 transition"></i>
+              </div>
+              <h3 class="font-display font-bold text-xl text-white mb-1">Herní pomocník & tipy</h3>
+              <p class="text-xs sm:text-sm text-gray-400">Přehled herních mechanik a návodů: AI konvoje, těžba, AI event lokace, hádanky a crafty.</p>
+            </a>
+
+            <!-- 2. Novinky & Mechaniky -->
+            <a href="#novinky" data-nav="novinky" class="bg-pustina-card hover:bg-pustina-panel border border-pustina-border hover:border-pustina-copper/60 rounded-2xl p-5 transition group">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-pustina-copper font-semibold text-sm"><i class="fa-solid fa-gears mr-1.5"></i>Mechaniky</span>
+                <i class="fa-solid fa-arrow-right text-gray-400 group-hover:text-white group-hover:translate-x-1 transition"></i>
+              </div>
+              <h3 class="font-display font-bold text-xl text-white mb-1">Novinky & Mechaniky</h3>
+              <p class="text-xs sm:text-sm text-gray-400">Virtuální garáže s PINem, hráčský bazar v Otmelu, solární napájení a body bags.</p>
+            </a>
+
+            <!-- 3. Obchod a bazar -->
+            <a href="#obchod" data-nav="obchod" class="bg-pustina-card hover:bg-pustina-panel border border-pustina-border hover:border-pustina-ice/60 rounded-2xl p-5 transition group">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-pustina-ice font-semibold text-sm"><i class="fa-solid fa-store mr-1.5"></i>Ekonomika</span>
+                <i class="fa-solid fa-arrow-right text-gray-400 group-hover:text-white group-hover:translate-x-1 transition"></i>
+              </div>
+              <h3 class="font-display font-bold text-xl text-white mb-1">Obchod a bazar</h3>
+              <p class="text-xs sm:text-sm text-gray-400">Obchodní zóny Otmel, Romashka a Pobeda, pravidla hráčského bazaru a tipy.</p>
+            </a>
+
+            <!-- 4. Hodinové & Denní odměny -->
+            <a href="#odmeny" data-nav="odmeny" class="bg-pustina-card hover:bg-pustina-panel border border-pustina-border hover:border-pustina-amber/60 rounded-2xl p-5 transition group">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-pustina-amber font-semibold text-sm"><i class="fa-solid fa-coins mr-1.5"></i>Playtime</span>
+                <i class="fa-solid fa-arrow-right text-gray-400 group-hover:text-white group-hover:translate-x-1 transition"></i>
+              </div>
+              <h3 class="font-display font-bold text-xl text-white mb-1">Hodinové & Denní odměny</h3>
+              <p class="text-xs sm:text-sm text-gray-400">Odměny za odehraný čas, denní streak, příkazy /claim a /odmena a kalkulačka.</p>
+            </a>
+
+            <!-- 5. Pravidla & Stavba base -->
+            <a href="#pravidla" data-nav="pravidla" class="bg-pustina-card hover:bg-pustina-panel border border-pustina-border hover:border-pustina-signal/60 rounded-2xl p-5 transition group">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-pustina-signal font-semibold text-sm"><i class="fa-solid fa-scale-balanced mr-1.5"></i>Férová hra</span>
+                <i class="fa-solid fa-arrow-right text-gray-400 group-hover:text-white group-hover:translate-x-1 transition"></i>
+              </div>
+              <h3 class="font-display font-bold text-xl text-white mb-1">Pravidla & Stavba base</h3>
+              <p class="text-xs sm:text-sm text-gray-400">Limity staveb, zakázané zóny, zákaz zneužívání bugů a ochrana majetku.</p>
+            </a>
+
+            <!-- 6. Podpora / Donate -->
+            <a href="#podpora" data-nav="podpora" class="bg-pustina-card hover:bg-pustina-panel border border-pustina-border hover:border-pustina-ice/60 rounded-2xl p-5 transition group">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-pustina-ice font-semibold text-sm"><i class="fa-solid fa-heart mr-1.5"></i>Anti-Pay-to-Win</span>
+                <i class="fa-solid fa-arrow-right text-gray-400 group-hover:text-white group-hover:translate-x-1 transition"></i>
+              </div>
+              <h3 class="font-display font-bold text-xl text-white mb-1">Podpora / Donate</h3>
+              <p class="text-xs sm:text-sm text-gray-400">Dobrovolné příspěvky čistě na provoz serveru u Fakahedy bez herních výhod.</p>
+            </a>
+
+            <!-- 7. Právní info & GDPR -->
+            <a href="#pravni-info" data-nav="pravni-info" class="bg-pustina-card hover:bg-pustina-panel border border-pustina-border hover:border-gray-400/60 rounded-2xl p-5 transition group">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-gray-300 font-semibold text-sm"><i class="fa-solid fa-file-shield mr-1.5"></i>Transparentnost</span>
+                <i class="fa-solid fa-arrow-right text-gray-400 group-hover:text-white group-hover:translate-x-1 transition"></i>
+              </div>
+              <h3 class="font-display font-bold text-xl text-white mb-1">Právní info & GDPR</h3>
+              <p class="text-xs sm:text-sm text-gray-400">Status komunitního projektu DayZ, kontakt přes Discord a ochrana soukromí.</p>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- 2. HERNÍ POMOCNÍK & TIPY (#pomocnik)                      -->
+      <!-- ========================================================= -->
+      <section id="view-pomocnik" data-view="pomocnik" class="page-view hidden space-y-6">
+        <div class="bg-pustina-panel border border-pustina-border rounded-2xl p-6 sm:p-8 space-y-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-3 py-1 rounded-full bg-pustina-amber/15 border border-pustina-amber/35 text-xs font-semibold uppercase tracking-wider text-pustina-amber">
+              <i class="fa-solid fa-compass mr-1.5"></i>Průvodce přežitím na serveru
+            </span>
+          </div>
+          <h1 class="font-display font-bold text-3xl sm:text-5xl text-white">Herní pomocník & tipy</h1>
+          <p class="text-sm sm:text-base text-gray-400 max-w-3xl">
+            Vyberte si ze seznamu záložek níže pro zobrazení podrobného návodu a receptů ze serveru CZ/SK PUSTINA.
+          </p>
+
+          <!-- 6 záložek v Herním pomocníkovi -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-2">
+            <button type="button" onclick="selectHelperTopic('konvoje')" data-helper-btn="konvoje"
+                    class="helper-topic-btn flex items-center justify-center gap-2 px-3 py-3 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer bg-pustina-copper border-pustina-copper text-white shadow-lg shadow-pustina-copper/20">
+              <i class="fa-solid fa-truck-monster"></i>
+              <span>AI Konvoje</span>
+            </button>
+
+            <button type="button" onclick="selectHelperTopic('tezba')" data-helper-btn="tezba"
+                    class="helper-topic-btn flex items-center justify-center gap-2 px-3 py-3 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer bg-pustina-card border-pustina-border text-gray-300 hover:text-white hover:border-pustina-ice/50">
+              <i class="fa-solid fa-gem text-pustina-ice"></i>
+              <span>Těžba & Suroviny</span>
+            </button>
+
+            <button type="button" onclick="selectHelperTopic('event-lokace')" data-helper-btn="event-lokace"
+                    class="helper-topic-btn flex items-center justify-center gap-2 px-3 py-3 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer bg-pustina-card border-pustina-border text-gray-300 hover:text-white hover:border-pustina-amber/50">
+              <i class="fa-solid fa-crosshairs text-pustina-amber"></i>
+              <span>AI Event lokace</span>
+            </button>
+
+            <button type="button" onclick="selectHelperTopic('hadanky')" data-helper-btn="hadanky"
+                    class="helper-topic-btn flex items-center justify-center gap-2 px-3 py-3 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer bg-pustina-card border-pustina-border text-gray-300 hover:text-white hover:border-pustina-signal/50">
+              <i class="fa-solid fa-puzzle-piece text-pustina-signal"></i>
+              <span>Hádanky</span>
+            </button>
+
+            <button type="button" onclick="selectHelperTopic('vanilla-crafty')" data-helper-btn="vanilla-crafty"
+                    class="helper-topic-btn flex items-center justify-center gap-2 px-3 py-3 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer bg-pustina-card border-pustina-border text-gray-300 hover:text-white hover:border-emerald-400/50">
+              <i class="fa-solid fa-hammer text-emerald-400"></i>
+              <span>Vanilla crafty</span>
+            </button>
+
+            <button type="button" onclick="selectHelperTopic('pokrocile-crafty')" data-helper-btn="pokrocile-crafty"
+                    class="helper-topic-btn flex items-center justify-center gap-2 px-3 py-3 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer bg-pustina-card border-pustina-border text-gray-300 hover:text-white hover:border-red-400/50">
+              <i class="fa-solid fa-screwdriver-wrench text-red-400"></i>
+              <span>Pokročilé crafty</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ZÁLOŽKA 1: AI KONVOJE -->
+        <div data-helper-panel="konvoje" class="helper-topic-panel space-y-6">
+          <div class="bg-pustina-panel border border-pustina-border rounded-2xl p-6 sm:p-8 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-3 py-1 rounded-full bg-pustina-amber/15 border border-pustina-amber/35 text-xs font-semibold uppercase tracking-wider text-pustina-amber">
+                  <i class="fa-solid fa-truck-monster mr-1.5"></i>AI Konvoje
+                </span>
+                <span class="px-3 py-1 rounded-full bg-pustina-card border border-pustina-border text-xs font-semibold text-gray-300">
+                  Spouští se náhodně během hraní
+                </span>
+              </div>
+
+              <a href="https://discord.com/channels/1198720522259804220/1555614768348528700" target="_blank" rel="noopener noreferrer"
+                 class="inline-flex items-center gap-2 bg-[#5865F2] hover:bg-[#4752C4] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition shadow-md">
+                <i class="fa-brands fa-discord text-base"></i>
+                <span>Oznámení AI konvojů na Discordu</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-xs opacity-85"></i>
+              </a>
+            </div>
+
+            <h2 class="font-display font-bold text-2xl sm:text-4xl text-white">AI Konvoje – Zásobovací trasy</h2>
+
+            <div class="space-y-3 text-sm sm:text-base text-gray-300 leading-relaxed max-w-4xl">
+              <p>
+                Po rozpadu běžného zásobování se většina cest stala prakticky nepoužitelnou. Přesto existují skupiny, které stále dokážou přesouvat větší množství materiálu mezi svými základnami, sklady a předsunutými stanovišti.
+              </p>
+              <p class="text-white font-semibold">Jejich zásoby se nepřemisťují samy.</p>
+              <p>
+                Po mapě se proto pohybují ozbrojené AI konvoje, které převážejí zásoby mezi určenými lokacemi. Mohou transportovat potraviny, léky, munici, zbraně, vojenský materiál, náhradní díly nebo jiný vzácný náklad. Každý konvoj má svoji trasu, cíl a úroveň ochrany.
+              </p>
+            </div>
+
+            <div class="bg-amber-500/10 border border-amber-500/35 rounded-xl p-4 flex items-center gap-3">
+              <i class="fa-solid fa-triangle-exclamation text-pustina-amber text-lg shrink-0"></i>
+              <p class="text-sm font-semibold text-amber-200">
+                Čím důležitější náklad, tím silnější doprovod.
+              </p>
+            </div>
+          </div>
+
+          <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-pustina-border pb-3">
+              <h3 class="font-display font-bold text-2xl text-white">
+                <i class="fa-solid fa-satellite-dish text-pustina-ice mr-2"></i>Zpráva pro přeživší
+              </h3>
+              <span class="text-xs font-mono text-pustina-signal">Zachycené rádiové přenosy</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 text-sm text-gray-300 leading-relaxed">
+              <div class="space-y-2.5">
+                <p>Zachycené rádiové přenosy potvrzují, že konvoje pravidelně vyrážejí ze zásobovacích bodů a převážejí náklad mezi určenými lokacemi.</p>
+                <ul class="space-y-1.5 text-gray-300">
+                  <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border">• Některé trasy vedou ke skladům.</li>
+                  <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border">• Jiné k vojenským základnám.</li>
+                  <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border">• A některé konvoje míří na místa, jejichž skutečný význam zatím nikdo nezná.</li>
+                </ul>
+              </div>
+
+              <div class="bg-pustina-panel border border-pustina-border rounded-xl p-4 sm:p-5 space-y-3">
+                <p class="text-xs font-semibold uppercase tracking-wider text-pustina-amber">
+                  Pokud se rozhodnete transport přepadnout, pamatujte:
+                </p>
+                <p class="text-sm text-gray-300">
+                  Nejdříve zjistěte, proti čemu stojíte. Počet vozidel vám může napovědět, jak silný odpor můžete očekávat. <strong class="text-white">Čím větší konvoj, tím cennější může být jeho náklad.</strong>
+                </p>
+                <div class="grid grid-cols-2 gap-2 pt-1 text-xs font-semibold">
+                  <div class="bg-pustina-card border border-pustina-border rounded-lg p-2.5 text-pustina-signal">1. Najdi trasu.</div>
+                  <div class="bg-pustina-card border border-pustina-border rounded-lg p-2.5 text-pustina-ice">2. Sleduj konvoj.</div>
+                  <div class="bg-pustina-card border border-pustina-border rounded-lg p-2.5 text-pustina-amber">3. Připrav přepadení.</div>
+                  <div class="bg-pustina-card border border-pustina-border rounded-lg p-2.5 text-pustina-copper">4. Získej zásoby.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- Úroveň I -->
+            <article class="bg-pustina-card border border-emerald-500/40 rounded-2xl p-6 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-bold uppercase tracking-wider">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>Úroveň I
+                </span>
+                <span class="text-xs font-mono text-emerald-300 font-semibold">Riziko: Nízké</span>
+              </div>
+              <h4 class="font-display font-bold text-2xl text-white">ÚROVEŇ I – LEHKÝ KONVOJ</h4>
+              <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-ice"><i class="fa-solid fa-car-side mr-1.5"></i>1 vozidlo</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-white"><i class="fa-solid fa-user-secret mr-1.5"></i>2 ozbrojené AI</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-amber font-mono">Obtížnost: ★☆☆☆☆</span>
+              </div>
+              <p class="text-sm text-gray-300 leading-relaxed">Menší zásobovací jednotky používané především pro přepravu běžného materiálu mezi méně významnými stanovišti. Jejich ochrana není příliš početná, ale ani tento konvoj není radno podceňovat.</p>
+              <div class="bg-pustina-panel border border-pustina-border rounded-xl p-3.5 text-xs sm:text-sm text-gray-300">
+                <strong class="text-white">Předpokládaný náklad:</strong> běžné zásoby, potraviny, základní léky, menší množství munice a vybavení.
+              </div>
+            </article>
+
+            <!-- Úroveň II -->
+            <article class="bg-pustina-card border border-yellow-500/40 rounded-2xl p-6 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-yellow-500/15 text-yellow-300 text-xs font-bold uppercase tracking-wider">
+                  <span class="w-2.5 h-2.5 rounded-full bg-yellow-400"></span>Úroveň II
+                </span>
+                <span class="text-xs font-mono text-yellow-300 font-semibold">Riziko: Střední</span>
+              </div>
+              <h4 class="font-display font-bold text-2xl text-white">ÚROVEŇ II – STŘEDNÍ KONVOJ</h4>
+              <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-ice"><i class="fa-solid fa-truck-pickup mr-1.5"></i>2 vozidla</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-white"><i class="fa-solid fa-users mr-1.5"></i>4 ozbrojené AI</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-amber font-mono">Obtížnost: ★★☆☆☆</span>
+              </div>
+              <p class="text-sm text-gray-300 leading-relaxed">Tyto konvoje už převážejí materiál, jehož ztráta by mohla mít dopad na zásobování okolních stanovišť. Proto mají silnější doprovod a jejich přepadení vyžaduje lepší přípravu.</p>
+              <div class="bg-pustina-panel border border-pustina-border rounded-xl p-3.5 text-xs sm:text-sm text-gray-300">
+                <strong class="text-white">Předpokládaný náklad:</strong> zdravotnický materiál, munice, kvalitnější vybavení, náhradní díly a vojenské zásoby.
+              </div>
+            </article>
+
+            <!-- Úroveň III -->
+            <article class="bg-pustina-card border border-orange-500/45 rounded-2xl p-6 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-orange-500/15 text-orange-300 text-xs font-bold uppercase tracking-wider">
+                  <span class="w-2.5 h-2.5 rounded-full bg-orange-400"></span>Úroveň III
+                </span>
+                <span class="text-xs font-mono text-orange-300 font-semibold">Riziko: Vysoké</span>
+              </div>
+              <h4 class="font-display font-bold text-2xl text-white">ÚROVEŇ III – TĚŽKÝ KONVOJ</h4>
+              <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-ice"><i class="fa-solid fa-truck-moving mr-1.5"></i>3 vozidla</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-white"><i class="fa-solid fa-user-shield mr-1.5"></i>8 ozbrojených AI</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-amber font-mono">Obtížnost: ★★★☆☆</span>
+              </div>
+              <p class="text-sm text-gray-300 leading-relaxed">Silně chráněné transporty určené pro přesun strategických zásob. Tyto jednotky jsou vysílány pouze tehdy, když má náklad vysokou hodnotu. Doprovod je početný a připravený reagovat na jakýkoliv útok.</p>
+              <div class="bg-pustina-panel border border-pustina-border rounded-xl p-3.5 text-xs sm:text-sm text-gray-300">
+                <strong class="text-white">Předpokládaný náklad:</strong> kvalitní zbraně, větší množství munice, vojenské vybavení, vzácné léky a strategické zásoby.
+              </div>
+            </article>
+
+            <!-- Úroveň IV -->
+            <article class="bg-pustina-card border border-red-500/50 rounded-2xl p-6 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-red-500/15 text-red-300 text-xs font-bold uppercase tracking-wider">
+                  <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>Úroveň IV
+                </span>
+                <span class="text-xs font-mono text-red-300 font-semibold">Riziko: Extrémní</span>
+              </div>
+              <h4 class="font-display font-bold text-2xl text-white">ÚROVEŇ IV – STRATEGICKÝ KONVOJ</h4>
+              <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-ice"><i class="fa-solid fa-shield-halved mr-1.5"></i>4 vozidla</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-red-300"><i class="fa-solid fa-skull-crossbones mr-1.5"></i>12 elitních AI</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-amber font-mono">Obtížnost: ★★★★☆</span>
+              </div>
+              <p class="text-sm text-gray-300 leading-relaxed">Nejdůležitější transporty, které se na území pohybují. Jejich trasy jsou využívány k přesunu materiálu mezi nejvýznamnějšími základnami a sklady. Pokud jeden z těchto transportů zahlédnete, počítejte s tvrdým odporem.</p>
+              <div class="bg-pustina-panel border border-pustina-border rounded-xl p-3.5 text-xs sm:text-sm text-gray-300">
+                <strong class="text-white">Předpokládaný náklad:</strong> nejvzácnější vojenské vybavení, špičkové zbraně, velké zásoby munice a další strategický materiál.
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- ZÁLOŽKA 2: TĚŽBA & SUROVINY -->
+        <div data-helper-panel="tezba" class="helper-topic-panel hidden space-y-6">
+          <div class="bg-pustina-panel border border-pustina-border rounded-2xl p-6 sm:p-8 space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-3 py-1 rounded-full bg-pustina-ice/15 border border-pustina-ice/35 text-xs font-semibold uppercase tracking-wider text-pustina-ice">
+                <i class="fa-solid fa-gem mr-1.5"></i>Těžba surovin & Výkup u Horníka
+              </span>
+              <span class="px-3 py-1 rounded-full bg-pustina-card border border-pustina-border text-xs font-semibold text-gray-300">
+                Výroba speciálních a fusion barů v ruce
+              </span>
+            </div>
+
+            <h2 class="font-display font-bold text-2xl sm:text-4xl text-white">Kde najdeš doly a těžební komplexy</h2>
+            <p class="text-sm sm:text-base text-gray-300 leading-relaxed max-w-4xl">
+              Na mapě Chernarus se nacházejí dva hlavní těžební komplexy. V těžebních lokalitách platí zákaz pravidelného odlogování za účelem farmení surovin.
+            </p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-2">
+              <!-- Komplex 1: Kamenka -->
+              <article class="bg-pustina-card border border-pustina-ice/35 rounded-2xl p-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-pustina-ice">1. Komplex – Kamenka</span>
+                  <span class="text-xs font-mono text-gray-400">Dolní levý roh mapy</span>
+                </div>
+                <h3 class="font-display font-bold text-xl text-white">Hora poblíž Kamenky</h3>
+                <ul class="space-y-1.5 text-xs sm:text-sm text-gray-300">
+                  <li class="bg-pustina-panel px-3.5 py-2 rounded-xl border border-pustina-border"><strong class="text-white">Tunely:</strong> vstup shora, levnější rudy</li>
+                  <li class="bg-pustina-panel px-3.5 py-2 rounded-xl border border-pustina-border"><strong class="text-white">Menší jeskyně:</strong> střední úroveň</li>
+                  <li class="bg-pustina-panel px-3.5 py-2 rounded-xl border border-pustina-border"><strong class="text-white">Velká jeskyně:</strong> hlavní komplex, nejcennější suroviny v nejhlubších částech</li>
+                </ul>
+                <p class="text-xs font-semibold text-pustina-amber">💡 Čím hlouběji, tím cennější rudy!</p>
+              </article>
+
+              <!-- Komplex 2: Svetloyarsk -->
+              <article class="bg-pustina-card border border-pustina-amber/35 rounded-2xl p-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-pustina-amber">2. Komplex – Svetloyarsk</span>
+                  <span class="text-xs font-mono text-gray-400">Horní pravý roh mapy</span>
+                </div>
+                <h3 class="font-display font-bold text-xl text-white">Hora poblíž Svetloyarsk</h3>
+                <ul class="space-y-1.5 text-xs sm:text-sm text-gray-300">
+                  <li class="bg-pustina-panel px-3.5 py-2 rounded-xl border border-pustina-border"><strong class="text-white">Spodek hory (88–114 m výška):</strong> nejlevnější rudy</li>
+                  <li class="bg-pustina-panel px-3.5 py-2 rounded-xl border border-pustina-border"><strong class="text-white">Tunely (130–177 m výška):</strong> střední rudy</li>
+                  <li class="bg-pustina-panel px-3.5 py-2 rounded-xl border border-pustina-border"><strong class="text-white">Menší jeskyně (119–123 m výška):</strong> střední + slabší</li>
+                  <li class="bg-pustina-panel px-3.5 py-2 rounded-xl border border-pustina-border"><strong class="text-white">Vrchol (193–197 m výška):</strong> gemy + mix</li>
+                </ul>
+                <p class="text-xs font-semibold text-pustina-amber">💡 Čím výše, tím cennější rudy!</p>
+              </article>
+            </div>
+          </div>
+
+          <!-- Jak těžit, šance a vylepšení krumpáčů -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-4">
+              <h3 class="font-display font-bold text-2xl text-white">
+                <i class="fa-solid fa-hammer text-pustina-copper mr-2"></i>Jak těžit a šance
+              </h3>
+              <ol class="space-y-2 text-sm text-gray-300 list-decimal list-inside">
+                <li>Najdi těžitelný uzel v jeskyni či hoře.</li>
+                <li>Přistup k uzlu s krumpáčem (nebo sbíječkou) v ruce a začni kopat.</li>
+              </ol>
+              <div class="bg-amber-500/10 border border-amber-500/35 rounded-xl p-3.5 text-xs sm:text-sm font-semibold text-amber-200">
+                ❗ Každý uzel lze vytěžit max 6×.
+              </div>
+              <div class="bg-pustina-panel border border-pustina-border rounded-xl p-4 space-y-1.5 text-sm">
+                <p class="font-semibold text-white">Šance při těžení:</p>
+                <p class="text-pustina-signal font-mono">70 % — ruda</p>
+                <p class="text-gray-400 font-mono">30 % — jen kámen</p>
+              </div>
+            </div>
+
+            <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-4">
+              <h3 class="font-display font-bold text-2xl text-white">
+                <i class="fa-solid fa-gauge-high text-pustina-ice mr-2"></i>Krumpáče a rychlost kopání
+              </h3>
+              <div class="space-y-2 text-xs sm:text-sm text-gray-300">
+                <p class="bg-pustina-panel p-2.5 rounded-xl border border-pustina-border"><strong class="text-white">T1:</strong> 5× Iron Bar (železná cihla) + Krumpáč</p>
+                <p class="bg-pustina-panel p-2.5 rounded-xl border border-pustina-border"><strong class="text-white">T2:</strong> 5× Copper Bar (měděná cihla) + T1 Krumpáč</p>
+                <p class="bg-pustina-panel p-2.5 rounded-xl border border-pustina-border"><strong class="text-white">T3:</strong> 5× Gold Bar (zlatá cihla) + T2 Krumpáč</p>
+              </div>
+              <div class="bg-pustina-panel border border-pustina-border rounded-xl p-3.5 text-xs sm:text-sm space-y-1 font-mono">
+                <p class="text-gray-300">klasický krumpáč = <strong class="text-white">5 sekund</strong></p>
+                <p class="text-pustina-ice">T1 Krumpáč = <strong class="text-white">4 sekundy</strong></p>
+                <p class="text-pustina-amber">T2 Krumpáč = <strong class="text-white">3 sekundy</strong></p>
+                <p class="text-pustina-signal">T3 Krumpáč = <strong class="text-white">2 sekundy</strong></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kity a vybavení pro těžbu -->
+          <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-pustina-border pb-3">
+              <h3 class="font-display font-bold text-2xl text-white">
+                <i class="fa-solid fa-toolbox text-pustina-amber mr-2"></i>Těžení – Kity a vybavení
+              </h3>
+              <span class="text-xs font-semibold text-pustina-ice">Základní stavební kameny systému</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs sm:text-sm text-gray-300">
+              <div class="bg-pustina-panel border border-pustina-border rounded-xl p-4 space-y-2">
+                <p class="font-bold text-white">🛒 Co koupit u obchodníka Horník (Pobeda):</p>
+                <ul class="space-y-1.5 font-mono text-xs">
+                  <li>• <strong>Smelting Furnace Kit (Pec):</strong> <span class="text-pustina-signal">10 000 Kč</span></li>
+                  <li>• <strong>Crafting Anvil Kit (Kovadlina):</strong> <span class="text-pustina-signal">10 000 Kč</span></li>
+                  <li>• <strong>Grinding Stone Kit (Bruska):</strong> <span class="text-pustina-signal">8 000 Kč</span></li>
+                  <li>• <strong>Propane Connection Pipe (Hadice):</strong> <span class="text-pustina-signal">1 000 Kč</span></li>
+                  <li>• <strong>Propane Gas Canister (Palivová bomba):</strong> <span class="text-pustina-signal">20 000 Kč</span></li>
+                </ul>
+              </div>
+
+              <div class="bg-pustina-panel border border-pustina-border rounded-xl p-4 space-y-2">
+                <p class="font-bold text-white">🔧 Alternativa – vlastní výroba kitů (v ruce):</p>
+                <ul class="space-y-1.5 text-xs">
+                  <li>• <strong>Smelting Furnace Kit (Pec):</strong> 5× Prkno + 5× Plech</li>
+                  <li>• <strong>Crafting Anvil Kit (Kovadlina):</strong> 1× Iron ore + 3× Prkno</li>
+                  <li>• <strong>Grinding Stone Kit (Bruska):</strong> 1× Balvan + 3× Prkno</li>
+                  <li class="pt-1 border-t border-pustina-border">• <strong>Wooden Crate / Dřevěná bedna:</strong> nutná u každé stanice jako úložiště (8× prkno + 16× hřebík)</li>
+                </ul>
+              </div>
+
+              <div class="bg-pustina-panel border border-amber-500/35 rounded-xl p-4 space-y-2">
+                <p class="font-bold text-amber-300">🔍 Co musíš najít ve světě (nelze koupit):</p>
+                <ul class="space-y-2 text-xs">
+                  <li>• <strong>Blacksmith's Hammer (Kladivo):</strong> nutné pro kovadlinu ke zpracování roztavených nuggetů.</li>
+                  <li>• <strong>GrindingStoneWheel (Brusné kolo):</strong> nutné pro brusný kámen.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Zpracování surovin -->
+          <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-pustina-border pb-3">
+              <h3 class="font-display font-bold text-2xl text-white">
+                <i class="fa-solid fa-fire-burner text-pustina-copper mr-2"></i>Zpracování surovin (Pec, Kovadlina, Bruska)
+              </h3>
+              <span class="text-xs font-mono text-pustina-amber">Tavení, kování & broušení</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs sm:text-sm text-gray-300">
+              <div class="bg-pustina-panel border border-pustina-border rounded-xl p-4 space-y-2.5">
+                <p class="font-bold text-base text-white">🔥 Tavení – Smelting Furnace (Pec)</p>
+                <p class="italic text-pustina-amber font-semibold">1× Ruda / Ore = 1× nugget / slitek</p>
+                <ol class="space-y-1 list-decimal list-inside text-xs">
+                  <li>Vlož do pece dřevěnou bednu + láhev s palivem a kovovou hadici.</li>
+                  <li>Vlož příslušné Ore do správných slotů.</li>
+                  <li>Zapni pec a nech automaticky tavit.</li>
+                </ol>
+                <p class="text-xs bg-pustina-card p-2.5 rounded-lg border border-pustina-border text-gray-300">
+                  ⛽ Láhev s palivem se doplňuje benzínovým kanystrem (vytáhni z pece a dolij palivo).
+                </p>
+              </div>
+
+              <div class="bg-pustina-panel border border-pustina-border rounded-xl p-4 space-y-2.5">
+                <p class="font-bold text-base text-white">⚒️ Výroba cihel – Crafting Anvil (Kovadlina)</p>
+                <ol class="space-y-1 list-decimal list-inside text-xs">
+                  <li>Vezmi 10× nugget DO RUKY.</li>
+                  <li>Přistup ke kovadlině (vyžaduje kladivo).</li>
+                  <li>Vyrob Cihlu / Bar.</li>
+                </ol>
+                <div class="text-xs space-y-1 bg-pustina-card p-2.5 rounded-lg border border-pustina-border font-mono">
+                  <p>10× Copper Nugget = Copper Bar</p>
+                  <p>10× Iron Nugget = Iron Bar</p>
+                  <p>10× Tin Nugget = Tin Bar</p>
+                  <p>10× Silver Nugget = Silver Bar</p>
+                  <p>10× Gold Nugget = Gold Bar</p>
+                  <p>10× Uranium Nugget = Uranium Bar</p>
+                  <p>10× Refined Sulphur = Sulphur Powder</p>
+                </div>
+              </div>
+
+              <div class="bg-pustina-panel border border-pustina-border rounded-xl p-4 space-y-2.5">
+                <p class="font-bold text-base text-white">💎 Broušení gemů – Grinding Stone (Bruska)</p>
+                <p class="italic text-pustina-ice font-semibold">Surový gem = Broušený gem</p>
+                <ol class="space-y-1 list-decimal list-inside text-xs">
+                  <li>Vlož surový gem do ruky a spusť brusku.</li>
+                  <li>Kvalita: Flawed (50 %) / Standard (35 %) / Perfect (15 %).</li>
+                </ol>
+                <div class="text-xs bg-pustina-card p-2.5 rounded-lg border border-pustina-signal/30 space-y-1 font-mono">
+                  <p class="font-sans font-semibold text-pustina-signal">Vylepšení kvality (v ruce):</p>
+                  <p>3× Flawed = 1× Standard</p>
+                  <p>3× Standard = 1× Perfect</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Speciální bary -->
+          <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-pustina-border pb-3">
+              <h3 class="font-display font-bold text-2xl text-white">
+                <i class="fa-solid fa-sack-dollar text-pustina-amber mr-2"></i>Speciální bary (výroba v ruce + výkup u Horníka)
+              </h3>
+              <span class="text-xs font-semibold text-pustina-signal">Bez kovadliny i pece</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
+              <div class="bg-pustina-panel border border-pustina-border rounded-xl p-4 space-y-2 text-gray-300">
+                <p class="font-semibold text-white">Recepty výroby (vždy v ruce):</p>
+                <p>• <strong class="text-white">Enchanted Bar</strong> = 1× Aquamarine Flawed + 10× Uranium Bar</p>
+                <p>• <strong class="text-white">Adamantite Bar</strong> = 1× Iolite Standard + 7× Enchanted Bar</p>
+                <p>• <strong class="text-white">Cobalt Bar</strong> = 1× Turquoise Standard + 5× Adamantite Bar</p>
+                <p>• <strong class="text-white">Crimant Bar</strong> = 1× Ruby Perfect + 3× Cobalt Bar</p>
+                <p>• <strong class="text-white">Eridium Bar</strong> = 1× Amethyst Perfect + 2× Crimant Bar</p>
+              </div>
+              <div class="bg-pustina-panel border border-pustina-amber/35 rounded-xl p-4 space-y-2 font-mono">
+                <p class="font-sans font-semibold text-pustina-amber">💰 Prodejní ceny u Horníka:</p>
+                <p class="text-gray-200">Enchanted Bar = <strong class="text-pustina-signal">91 000 Kč</strong></p>
+                <p class="text-gray-200">Adamantite Bar = <strong class="text-pustina-signal">707 000 Kč</strong></p>
+                <p class="text-gray-200">Cobalt Bar = <strong class="text-pustina-signal">3 895 000 Kč</strong></p>
+                <p class="text-gray-200">Crimant Bar = <strong class="text-pustina-signal">12 871 000 Kč</strong></p>
+                <p class="text-gray-200">Eridium Bar = <strong class="text-pustina-signal">28 334 000 Kč</strong></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Fusion bary – Tier 1 až Tier 6 -->
+          <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-pustina-border pb-3">
+              <h3 class="font-display font-bold text-2xl text-white">
+                <i class="fa-solid fa-sparkles text-pustina-ice mr-2"></i>Fusion Bary – Tier systém (Tier 1 – Tier 6)
+              </h3>
+              <span class="text-xs font-mono text-pustina-ice">Kombinace v ruce</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs text-gray-300">
+              <div class="bg-pustina-panel border border-pustina-border rounded-xl p-4 space-y-2">
+                <p class="font-bold text-sm text-white">🔹 Tier 1 – Flawed Fusion Bars</p>
+                <p class="italic text-pustina-ice">1× základní Bar + 10× Flawed gem</p>
+                <ul class="space-y-1">
+                  <li>• <strong>Bronze Flawed</strong> = Copper Bar + 10× Amber Flawed Gem</li>
+                  <li>• <strong>Steel Flawed</strong> = Iron Bar + 10× Jade Flawed Gem</li>
+                  <li>• <strong>Electrum Flawed</strong> = Gold Bar + 10× Aquamarine Flawed Gem</li>
+                  <li>• <strong>Composite Flawed</strong> = Uranium Bar + 10× Iolite Flawed Gem</li>
+                  <li>• <strong>Crystal Flawed</strong> = Silver Bar + 10× Fancy Colour Diamond Flawed Gem</li>
+                  <li>• <strong>Prismatic Flawed</strong> = Tin Bar + 10× Turquoise Flawed Gem</li>
+                  <li>• <strong>Void Flawed</strong> = Iron Bar + 10× Amethyst Flawed Gem</li>
+                  <li>• <strong>Ruby Flawed</strong> = Uranium Bar + 10× Ruby Flawed Gem</li>
+                </ul>
+              </div>
+
+              <div class="bg-pustina-panel border border-pustina-border rounded-xl p-4 space-y-2">
+                <p class="font-bold text-sm text-white">🔸 Tier 2 – Standard Fusion Bars</p>
+                <p class="italic text-pustina-amber">2× Flawed Bar + 5× Standard gem</p>
+                <ul class="space-y-1">
+                  <li>• <strong>Bronze Standard</strong> = 2× Bronze Flawed + 5× Amber Standard</li>
+                  <li>• <strong>Steel Standard</strong> = 2× Steel Flawed + 5× Jade Standard</li>
+                  <li>• <strong>Electrum Standard</strong> = 2× Electrum Flawed + 5× Aquamarine Standard</li>
+                  <li>• <strong>Composite Standard</strong> = 2× Composite Flawed + 5× Iolite Standard</li>
+                  <li>• <strong>Crystal Standard</strong> = 2× Crystal Flawed + 5× Fancy Colour Diamond Standard</li>
+                  <li>• <strong>Prismatic Standard</strong> = 2× Prismatic Flawed + 5× Turquoise Standard</li>
+                  <li>• <strong>Void Standard</strong> = 2× Void Flawed + 5× Amethyst Standard</li>
+                  <li>• <strong>Ruby Standard</strong> = 2× Ruby Flawed + 5× Ruby Standard</li>
+                </ul>
+              </div>
+
+              <div class="bg-pustina-panel border border-pustina-border rounded-xl p-4 space-y-2">
+                <p class="font-bold text-sm text-white">💎 Tier 3 – Perfect Fusion Bars</p>
+                <p class="italic text-pustina-signal">3× Standard Bar + 2× Perfect gem</p>
+                <ul class="space-y-1">
+                  <li>• <strong>Bronze Perfect</strong> = 3× Bronze Standard + 2× Amber Perfect</li>
+                  <li>• <strong>Steel Perfect</strong> = 3× Steel Standard + 2× Jade Perfect</li>
+                  <li>• <strong>Electrum Perfect</strong> = 3× Electrum Standard + 2× Aquamarine Perfect</li>
+                  <li>• <strong>Composite Perfect</strong> = 3× Composite Standard + 2× Iolite Perfect</li>
+                  <li>• <strong>Crystal Perfect</strong> = 3× Crystal Standard + 2× Fancy Colour Diamond Perfect</li>
+                  <li>• <strong>Prismatic Perfect</strong> = 3× Prismatic Standard + 2× Turquoise Perfect</li>
+                  <li>• <strong>Void Perfect</strong> = 3× Void Standard + 2× Amethyst Perfect</li>
+                  <li>• <strong>Ruby Perfect</strong> = 3× Ruby Standard + 2× Ruby Perfect</li>
+                </ul>
+              </div>
+
+              <div class="bg-pustina-panel border border-amber-500/35 rounded-xl p-4 space-y-2">
+                <p class="font-bold text-sm text-amber-300">🌟 Tier 4 – Legendary Bars</p>
+                <ul class="space-y-1">
+                  <li>• <strong>Ascendant Bar</strong> = Void Perfect + Prismatic Perfect</li>
+                  <li>• <strong>Titanforge Bar</strong> = Steel Perfect + Ruby Perfect</li>
+                  <li>• <strong>Infinity Bar</strong> = Bronze Perfect + Composite Perfect</li>
+                  <li>• <strong>Celestial Bar</strong> = Electrum Perfect + Crystal Perfect</li>
+                </ul>
+              </div>
+
+              <div class="bg-pustina-panel border border-red-500/35 rounded-xl p-4 space-y-2">
+                <p class="font-bold text-sm text-red-300">🩸 Tier 5 – Mythic Bars</p>
+                <ul class="space-y-1">
+                  <li>• <strong>Voidsteel Bar</strong> = Ascendant Bar + Titanforge Bar</li>
+                  <li>• <strong>Bloodmetal Bar</strong> = Celestial Bar + Infinity Bar</li>
+                </ul>
+              </div>
+
+              <div class="bg-pustina-panel border border-pustina-copper/50 rounded-xl p-4 space-y-2">
+                <p class="font-bold text-sm text-pustina-copper">⚡ Tier 6 – NEXUS BAR</p>
+                <p>• <strong>Nexus Bar</strong> = Voidsteel Bar + Bloodmetal Bar</p>
+              </div>
+            </div>
+
+            <div class="bg-pustina-panel border border-pustina-signal/35 rounded-xl p-4 space-y-2 text-xs sm:text-sm font-mono">
+              <p class="font-sans font-semibold text-pustina-signal">💰 Prodejní ceny Fusion Barů u Horníka:</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-gray-200">
+                <p>Flawed Fusion Bars: <strong class="text-white">31 100 – 45 700 Kč</strong></p>
+                <p>Standard Fusion Bars: <strong class="text-white">101 500 – 133 400 Kč</strong></p>
+                <p>Perfect Fusion Bars: <strong class="text-white">370 100 – 475 500 Kč</strong></p>
+                <p>Ascendant Bar: <strong class="text-pustina-signal">814 200 Kč</strong></p>
+                <p>Celestial Bar: <strong class="text-pustina-signal">901 200 Kč</strong></p>
+                <p>Infinity Bar: <strong class="text-pustina-signal">930 200 Kč</strong></p>
+                <p>Titanforge Bar: <strong class="text-pustina-signal">930 200 Kč</strong></p>
+                <p>Voidsteel Bar: <strong class="text-pustina-signal">1 918 900 Kč</strong></p>
+                <p>Bloodmetal Bar: <strong class="text-pustina-signal">2 014 500 Kč</strong></p>
+                <p class="sm:col-span-2 lg:col-span-3">Nexus Bar: <strong class="text-pustina-amber">4 326 700 Kč</strong></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ZÁLOŽKA 3: AI EVENT LOKACE -->
+        <div data-helper-panel="event-lokace" class="helper-topic-panel hidden space-y-6">
+          <div class="bg-pustina-panel border border-pustina-border rounded-2xl p-6 sm:p-8 space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-3 py-1 rounded-full bg-pustina-amber/15 border border-pustina-amber/35 text-xs font-semibold uppercase tracking-wider text-pustina-amber">
+                <i class="fa-solid fa-crosshairs mr-1.5"></i>Dynamické AI události
+              </span>
+              <span class="px-3 py-1 rounded-full bg-pustina-card border border-pustina-border text-xs font-semibold text-gray-300">
+                8 úrovní obtížnosti • Náhodné spouštění
+              </span>
+            </div>
+
+            <h2 class="font-display font-bold text-2xl sm:text-4xl text-white">AI Event lokace – Přehled úrovní & Průvodce</h2>
+            <p class="text-sm sm:text-base text-gray-300 leading-relaxed max-w-4xl">
+              Po mapě Chernarus se během hraní náhodně aktivují střežené AI lokace v 8 úrovních obtížnosti. V oznámení vždy uvidíte přesnou oblast, obtížnost a celkový počet nepřátel včetně posil.
+            </p>
+          </div>
+
+          <!-- Všech 8 úrovní AI Event lokací -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- Úroveň I -->
+            <article class="bg-pustina-card border border-emerald-500/40 rounded-2xl p-6 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-bold uppercase tracking-wider">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>Úroveň I • Lehká
+                </span>
+                <span class="text-xs font-mono text-pustina-amber font-semibold">Nebezpečí: ★☆☆☆☆</span>
+              </div>
+              <h3 class="font-display font-bold text-2xl text-white">ÚROVEŇ I – LEHKÁ</h3>
+              <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-white"><i class="fa-solid fa-users mr-1.5 text-emerald-400"></i>7 ozbrojených AI</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-signal font-mono">Peníze: min. 60 000 Kč</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-ice">Odměna: 24–30 náhodných předmětů</span>
+              </div>
+              <p class="text-sm text-gray-300 leading-relaxed">Menší skupina nepřátel, vhodná také pro jednotlivce nebo méně vybavenou dvojici. Nepodceňujte posily ani možnost odstřelovače.</p>
+            </article>
+
+            <!-- Úroveň II -->
+            <article class="bg-pustina-card border border-emerald-500/40 rounded-2xl p-6 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-xs font-bold uppercase tracking-wider">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>Úroveň II • Normální
+                </span>
+                <span class="text-xs font-mono text-pustina-amber font-semibold">Nebezpečí: ★★☆☆☆</span>
+              </div>
+              <h3 class="font-display font-bold text-2xl text-white">ÚROVEŇ II – NORMÁLNÍ</h3>
+              <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-white"><i class="fa-solid fa-users mr-1.5 text-emerald-400"></i>8 ozbrojených AI</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-signal font-mono">Peníze: min. 65 000 Kč</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-ice">Odměna: 28–34 náhodných předmětů</span>
+              </div>
+              <p class="text-sm text-gray-300 leading-relaxed">Běžně chráněná zásobovací oblast. Nepřátelé hlídají okolí a během útoku se mohou pokusit hráče obejít.</p>
+            </article>
+
+            <!-- Úroveň III -->
+            <article class="bg-pustina-card border border-yellow-500/40 rounded-2xl p-6 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-yellow-500/15 text-yellow-300 text-xs font-bold uppercase tracking-wider">
+                  <span class="w-2.5 h-2.5 rounded-full bg-yellow-400"></span>Úroveň III • Střední
+                </span>
+                <span class="text-xs font-mono text-pustina-amber font-semibold">Nebezpečí: ★★☆☆☆</span>
+              </div>
+              <h3 class="font-display font-bold text-2xl text-white">ÚROVEŇ III – STŘEDNÍ</h3>
+              <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-white"><i class="fa-solid fa-users mr-1.5 text-yellow-400"></i>9 ozbrojených AI</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-signal font-mono">Peníze: min. 70 000 Kč</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-ice">Odměna: 32–38 náhodných předmětů</span>
+              </div>
+              <p class="text-sm text-gray-300 leading-relaxed">Početnější jednotka s lepším vybavením. Doporučujeme dostatek munice, lékařské zásoby a opatrný průzkum okolí.</p>
+            </article>
+
+            <!-- Úroveň IV -->
+            <article class="bg-pustina-card border border-yellow-500/40 rounded-2xl p-6 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-yellow-500/15 text-yellow-300 text-xs font-bold uppercase tracking-wider">
+                  <span class="w-2.5 h-2.5 rounded-full bg-yellow-400"></span>Úroveň IV • Náročná
+                </span>
+                <span class="text-xs font-mono text-pustina-amber font-semibold">Nebezpečí: ★★★☆☆</span>
+              </div>
+              <h3 class="font-display font-bold text-2xl text-white">ÚROVEŇ IV – NÁROČNÁ</h3>
+              <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-white"><i class="fa-solid fa-users mr-1.5 text-yellow-400"></i>10 ozbrojených AI</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-signal font-mono">Peníze: min. 75 000 Kč</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-ice">Odměna: 36–42 náhodných předmětů</span>
+              </div>
+              <p class="text-sm text-gray-300 leading-relaxed">Silnější obrana s větším zastoupením těžce vybavených nepřátel. Útok bez přípravy může rychle skončit neúspěchem.</p>
+            </article>
+
+            <!-- Úroveň V -->
+            <article class="bg-pustina-card border border-orange-500/45 rounded-2xl p-6 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-orange-500/15 text-orange-300 text-xs font-bold uppercase tracking-wider">
+                  <span class="w-2.5 h-2.5 rounded-full bg-orange-400"></span>Úroveň V • Těžká
+                </span>
+                <span class="text-xs font-mono text-pustina-amber font-semibold">Nebezpečí: ★★★★☆</span>
+              </div>
+              <h3 class="font-display font-bold text-2xl text-white">ÚROVEŇ V – TĚŽKÁ</h3>
+              <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-white"><i class="fa-solid fa-users mr-1.5 text-orange-400"></i>12 ozbrojených AI</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-signal font-mono">Peníze: min. 80 000 Kč</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-ice">Odměna: 40–46 náhodných předmětů</span>
+              </div>
+              <p class="text-sm text-gray-300 leading-relaxed">Dobře chráněná oblast s početnou posilou. Doporučujeme spolupráci několika hráčů a rozdělení rolí během útoku.</p>
+            </article>
+
+            <!-- Úroveň VI -->
+            <article class="bg-pustina-card border border-orange-500/45 rounded-2xl p-6 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-orange-500/15 text-orange-300 text-xs font-bold uppercase tracking-wider">
+                  <span class="w-2.5 h-2.5 rounded-full bg-orange-400"></span>Úroveň VI • Velmi těžká
+                </span>
+                <span class="text-xs font-mono text-pustina-amber font-semibold">Nebezpečí: ★★★★☆</span>
+              </div>
+              <h3 class="font-display font-bold text-2xl text-white">ÚROVEŇ VI – VELMI TĚŽKÁ</h3>
+              <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-white"><i class="fa-solid fa-users mr-1.5 text-orange-400"></i>13 ozbrojených AI</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-signal font-mono">Peníze: min. 85 000 Kč</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-ice">Odměna: 44–50 náhodných předmětů</span>
+              </div>
+              <p class="text-sm text-gray-300 leading-relaxed">Zkušená jednotka chránící hodnotné zásoby. Nepřátelé mohou útočit z několika směrů a jeden z nich může být odstřelovač.</p>
+            </article>
+
+            <!-- Úroveň VII -->
+            <article class="bg-pustina-card border border-red-500/50 rounded-2xl p-6 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-red-500/15 text-red-300 text-xs font-bold uppercase tracking-wider">
+                  <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>Úroveň VII • Extrémní
+                </span>
+                <span class="text-xs font-mono text-red-300 font-semibold">Nebezpečí: ★★★★★</span>
+              </div>
+              <h3 class="font-display font-bold text-2xl text-white">ÚROVEŇ VII – EXTRÉMNÍ</h3>
+              <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-white"><i class="fa-solid fa-skull mr-1.5 text-red-400"></i>15 ozbrojených AI</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-signal font-mono">Peníze: min. 90 000 Kč</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-ice">Odměna: 48–54 náhodných předmětů</span>
+              </div>
+              <p class="text-sm text-gray-300 leading-relaxed">Silně obsazená oblast určená pro dobře vybavenou skupinu. Počítejte s tvrdým odporem, posilami a velmi malým prostorem pro chyby.</p>
+            </article>
+
+            <!-- Úroveň VIII -->
+            <article class="bg-pustina-card border border-red-500/60 rounded-2xl p-6 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-red-500/20 text-red-300 text-xs font-bold uppercase tracking-wider">
+                  <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>Úroveň VIII • Pekelná
+                </span>
+                <span class="text-xs font-mono text-red-300 font-semibold">Nebezpečí: ★★★★★</span>
+              </div>
+              <h3 class="font-display font-bold text-2xl text-white">ÚROVEŇ VIII – PEKELNÁ</h3>
+              <div class="flex flex-wrap gap-2 text-xs font-semibold">
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-red-200"><i class="fa-solid fa-skull-crossbones mr-1.5 text-red-400"></i>16 ozbrojených AI</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-signal font-mono">Peníze: min. 100 000 Kč</span>
+                <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-ice">Odměna: 52–58 náhodných předmětů</span>
+              </div>
+              <p class="text-sm text-gray-300 leading-relaxed">Nejnebezpečnější varianta eventu. Oblast chrání maximální počet nepřátel a útok vyžaduje dobrou výbavu, komunikaci a dostatek munice.</p>
+            </article>
+          </div>
+
+          <!-- Jak získat odměnu a co se stane s lootem -->
+          <div class="bg-pustina-panel border border-pustina-amber/40 rounded-2xl p-6 sm:p-8 space-y-6">
+            <div class="border-b border-pustina-border pb-4">
+              <span class="text-xs font-semibold uppercase tracking-widest text-pustina-amber">Průběh události & Pravidla odměn</span>
+              <h3 class="font-display font-bold text-2xl sm:text-4xl text-white mt-1">
+                ⚡ Jak získat odměnu a co se stane s lootem
+              </h3>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div class="bg-pustina-card border border-pustina-border rounded-2xl p-5 space-y-3">
+                <h4 class="font-display font-bold text-xl text-white">
+                  <i class="fa-solid fa-broadcast-tower text-pustina-ice mr-2"></i>Spouštění je náhodné během hraní
+                </h4>
+                <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+                  Event byl vyhlášen a nepřátelé drží jednu z důležitých lokací. Připravte si zbraně, dostatek munice a vyrazte do označené oblasti.
+                </p>
+                <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+                  V oznámení uvidíte lokaci, obtížnost a celkový počet AI včetně posil. Nepřátelé jsou rozděleni do několika skupin a každá hlídá jinou část oblasti.
+                </p>
+                <div class="bg-amber-500/10 border border-amber-500/35 rounded-xl p-3 text-xs sm:text-sm font-semibold text-amber-200">
+                  ⚠️ Během boje mohou dorazit posily, takže ani po několika rychlých zásazích nemusí být vyhráno.
+                </div>
+                <p class="text-xs sm:text-sm text-gray-300">
+                  Hráči uvnitř eventové oblasti dostávají průběžné informace o tom, kolik AI už bylo zabito a kolik jich ještě zbývá.
+                </p>
+              </div>
+
+              <div class="bg-pustina-card border border-pustina-copper/45 rounded-2xl p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h4 class="font-display font-bold text-xl text-white">
+                    <i class="fa-solid fa-bolt text-pustina-amber mr-2"></i>Po vyčištění oblasti
+                  </h4>
+                  <span class="px-2.5 py-1 rounded-lg bg-pustina-ice/15 text-pustina-ice text-xs font-semibold">
+                    Povinná výbava: Kanystr s benzínem + zapalovací svíčka
+                  </span>
+                </div>
+                <p class="text-xs sm:text-sm text-white font-semibold">
+                  Zabitím posledního nepřítele event nekončí.
+                </p>
+                <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+                  V oblasti musíte nalézt <strong class="text-white">elektrocentrálu</strong>:
+                </p>
+                <ol class="space-y-1.5 text-xs sm:text-sm text-gray-200 list-decimal list-inside bg-pustina-panel p-3.5 rounded-xl border border-pustina-border">
+                  <li><strong>Doplnit benzín</strong></li>
+                  <li><strong>Vložit zapalovací svíčku</strong></li>
+                  <li><strong>Nastartovat</strong></li>
+                </ol>
+                <div class="bg-red-500/10 border border-red-500/35 rounded-xl p-3 text-xs sm:text-sm font-semibold text-red-200">
+                  ‼️ Teprve po spuštění centrály se objeví kontejner s odměnou. Bez funkční centrály se k zásobám nedostanete!
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              <div class="bg-pustina-card border border-pustina-border rounded-2xl p-5 space-y-3">
+                <h4 class="font-display font-bold text-xl text-white">📦 Čas pro odměnu</h4>
+                <ol class="space-y-2 text-xs sm:text-sm text-gray-300 list-decimal list-inside">
+                  <li>Po nastartování centrály se automaticky spawne bedna s odměnou (<strong class="text-red-300">hledej červený kouř</strong>).</li>
+                  <li>Spawnutím bedny máte <strong class="text-white">+- 20 minut</strong> na sebrání odměn/lootu, který se poté automaticky smaže.</li>
+                </ol>
+              </div>
+
+              <div class="bg-pustina-card border border-red-500/35 rounded-2xl p-5 space-y-2.5">
+                <h4 class="font-display font-bold text-xl text-red-300">‼️ Při úklidu zmizí:</h4>
+                <ul class="space-y-1.5 text-xs sm:text-sm text-gray-300">
+                  <li>• eventový kontejner,</li>
+                  <li>• předměty ponechané uvnitř,</li>
+                  <li>• odměny vyhozené volně na zem,</li>
+                  <li>• zbraně a vybavení ponechané u mrtvých AI,</li>
+                  <li>• všechno ostatní, co z eventu nikdo bezpečně neuložil.</li>
+                </ul>
+              </div>
+
+              <div class="bg-pustina-card border border-pustina-signal/35 rounded-2xl p-5 space-y-2.5">
+                <h4 class="font-display font-bold text-xl text-pustina-signal">🎒 Co vám zůstane?</h4>
+                <p class="text-xs text-gray-400">Systém ponechá věci, které jste skutečně vyzvedli nebo uložili:</p>
+                <ul class="space-y-1.5 text-xs sm:text-sm text-gray-300">
+                  <li>• předměty v inventáři,</li>
+                  <li>• věci uložené v batohu,</li>
+                  <li>• odměny přemístěné do vlastního sudu nebo bedny,</li>
+                  <li>• předměty uložené ve vozidle,</li>
+                  <li>• zbraně a výbava odebraná mrtvým AI.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="bg-amber-500/10 border border-amber-500/35 rounded-xl p-4 text-xs sm:text-sm text-amber-200 font-semibold">
+              ⚠️ Pokud všechno neunesete, použijte vlastní úložiště nebo vozidlo. Nenechávejte cenné věci ležet na zemi s tím, že se pro ně později vrátíte – po úklidu už tam nebudou.
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div class="bg-pustina-card border border-pustina-border rounded-2xl p-5 space-y-2.5">
+                <h4 class="font-display font-bold text-xl text-white">🔧 Zbraně a vybavení</h4>
+                <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+                  Pokud odměna obsahuje zbraň s odnímatelným zásobníkem, systém k ní přidá <strong class="text-white">jeden kompatibilní zásobník</strong>.
+                </p>
+                <p class="text-xs sm:text-sm text-gray-300">
+                  Aby kontejner nebyl zaplněný stejným oblečením, může obsahovat maximálně:
+                </p>
+                <div class="grid grid-cols-2 gap-1.5 text-xs text-gray-200 bg-pustina-panel p-3 rounded-xl border border-pustina-border">
+                  <span>• jednu bundu</span>
+                  <span>• jedny kalhoty</span>
+                  <span>• jedny boty</span>
+                  <span>• jedny rukavice</span>
+                  <span>• jednu helmu</span>
+                  <span>• jednu vestu / plátový nosič</span>
+                </div>
+              </div>
+
+              <div class="space-y-4">
+                <div class="bg-pustina-card border border-pustina-border rounded-2xl p-5 space-y-2">
+                  <h4 class="font-display font-bold text-xl text-white">💀 Co když během eventu zemřete?</h4>
+                  <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+                    Smrtí hráče event nekončí. Pokud zbývá dostatek času, můžete se vrátit a pokračovat v boji. <strong class="text-white">Již zabité AI zůstávají započítané a znovu se neobjeví.</strong>
+                  </p>
+                </div>
+
+                <div class="bg-pustina-card border border-pustina-border rounded-2xl p-5 space-y-2">
+                  <h4 class="font-display font-bold text-xl text-white">⏳ Nenechte nepřátele uniknout se zásobami</h4>
+                  <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+                    Na dokončení celého eventu máte maximálně <strong class="text-white">2 hodiny</strong>. Pokud ho nikdo včas nedokončí, nepřátelé zásoby odvezou, oblast se uzavře a odměnu už nebude možné získat. Jakmile se objeví ukončovací hlášení, nemá smysl do lokace pokračovat.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ZÁLOŽKA 4: HÁDANKY -->
+        <div data-helper-panel="hadanky" class="helper-topic-panel hidden space-y-6">
+          <div class="bg-pustina-panel border border-pustina-border rounded-2xl p-6 sm:p-8 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-3 py-1 rounded-full bg-pustina-signal/15 border border-pustina-signal/35 text-xs font-semibold uppercase tracking-wider text-pustina-signal">
+                  <i class="fa-solid fa-puzzle-piece mr-1.5"></i>Pustina Dynamic World – Hádanky
+                </span>
+                <span class="px-3 py-1 rounded-full bg-pustina-card border border-pustina-border text-xs font-semibold text-gray-300">
+                  60 různých míst po Chernarusi
+                </span>
+              </div>
+
+              <a href="https://discord.com/channels/1198720522259804220/1555615186268987552" target="_blank" rel="noopener noreferrer"
+                 class="inline-flex items-center gap-2 bg-[#5865F2] hover:bg-[#4752C4] text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition shadow-md">
+                <i class="fa-brands fa-discord text-base"></i>
+                <span>Kanál Hádanek na Discordu</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-xs opacity-85"></i>
+              </a>
+            </div>
+
+            <h2 class="font-display font-bold text-2xl sm:text-4xl text-white">PUSTINA DYNAMIC WORLD – HÁDANKY</h2>
+            <p class="text-sm sm:text-base text-gray-300 leading-relaxed max-w-4xl">
+              Po Chernarusi jsou ukryté zásoby. Jakmile začne nový event, všem hráčům se zobrazí hádanka. Jejím vyřešením musíte určit správné místo a najít ukrytou dřevěnou truhlu <strong class="text-white">Sea Chest</strong>.
+            </p>
+            <div class="bg-amber-500/10 border border-amber-500/35 rounded-xl p-4 flex items-center gap-3">
+              <i class="fa-solid fa-compass text-pustina-amber text-lg shrink-0"></i>
+              <p class="text-sm font-semibold text-amber-200">
+                Pozorně čtěte každé slovo. Chernarus ukrývá šedesát různých míst a správná odpověď nemusí být vždy ta první, která vás napadne.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-4">
+              <h3 class="font-display font-bold text-2xl text-white">
+                <i class="fa-regular fa-clock text-pustina-amber mr-2"></i>Časy eventu
+              </h3>
+              <ul class="space-y-2 text-xs sm:text-sm text-gray-300">
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border">• První hádanka začne <strong class="text-white">90 minut</strong> po restartu serveru.</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border">• Na nalezení truhly máte celkem <strong class="text-white">3 hodiny</strong>.</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border">• Po <strong class="text-white">90 minutách</strong> se zobrazí první nápověda.</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border">• Po <strong class="text-white">135 minutách</strong> se zobrazí druhá a přesnější nápověda (společně s nápovědou se vždy zopakuje také původní hádanka).</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border">• Nově připojený hráč dostane aktuální hádanku a poslední zveřejněnou nápovědu.</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border">• Další hádanka začne <strong class="text-white">90 minut</strong> po ukončení předchozího eventu.</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border">• Každá zpráva zůstane zobrazená <strong class="text-white">30 sekund</strong>.</li>
+              </ul>
+            </div>
+
+            <div class="space-y-5">
+              <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3">
+                <h3 class="font-display font-bold text-2xl text-white">
+                  <i class="fa-solid fa-magnifying-glass-location text-pustina-ice mr-2"></i>Co hledat
+                </h3>
+                <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+                  Cílem je podle hádanky a postupných nápověd určit správnou oblast. Hádanky směřují ke známým bodům Chernarusu – na místě hledejte dřevěnou truhlu <strong class="text-white">Sea Chest</strong> s odměnou. Truhla nemusí stát přímo před hlavní dominantou; dobře prohledejte její okolí a blízké stavby.
+                </p>
+              </div>
+
+              <div class="bg-pustina-card border border-pustina-signal/35 rounded-2xl p-6 space-y-3">
+                <h3 class="font-display font-bold text-2xl text-white">
+                  <i class="fa-solid fa-trophy text-pustina-amber mr-2"></i>Jak získat odměnu
+                </h3>
+                <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+                  Za nález se považuje přiblížení hráče přibližně na <strong class="text-white">5 metrů</strong> od truhly. Server následně oznámí jméno úspěšného nálezce všem hráčům. Po nalezení zůstane truhla na místě ještě <strong class="text-white">15 minut</strong> – během této doby si odměnu vyzvedněte, poté truhla i zbývající obsah zmizí.
+                </p>
+              </div>
+
+              <div class="bg-pustina-card border border-amber-500/35 rounded-2xl p-6 space-y-2.5">
+                <h3 class="font-display font-bold text-xl text-amber-300">
+                  <i class="fa-solid fa-triangle-exclamation mr-2"></i>Když truhlu nikdo nenajde
+                </h3>
+                <p class="text-xs sm:text-sm text-gray-300 leading-relaxed">
+                  Po třech hodinách hádanka skončí, truhla zmizí a server oznámí, že ukryté zásoby nebyly včas nalezeny. Další event začne za <strong class="text-white">90 minut</strong>.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-pustina-border pb-3">
+              <h3 class="font-display font-bold text-2xl text-white">
+                <i class="fa-solid fa-gifts text-pustina-copper mr-2"></i>Jaké jsou odměny
+              </h3>
+              <span class="text-xs font-mono text-pustina-amber">3 úrovně dle obtížnosti lokace</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm">
+              <div class="bg-pustina-panel border border-emerald-500/40 rounded-xl p-4 space-y-1.5">
+                <p class="font-bold text-emerald-300">🟢 Úroveň 1</p>
+                <p class="font-mono text-white font-semibold">8 náhodných položek</p>
+              </div>
+              <div class="bg-pustina-panel border border-amber-500/40 rounded-xl p-4 space-y-1.5">
+                <p class="font-bold text-amber-300">🟡 Úroveň 2</p>
+                <p class="font-mono text-white font-semibold">12 náhodných položek</p>
+              </div>
+              <div class="bg-pustina-panel border border-red-500/45 rounded-xl p-4 space-y-1.5">
+                <p class="font-bold text-red-300">🔴 Úroveň 3</p>
+                <p class="font-mono text-white font-semibold">16 náhodných položek</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm text-gray-300">
+              <div class="bg-pustina-panel border border-pustina-border rounded-xl p-4 space-y-1.5">
+                <p class="font-semibold text-white">V truhle můžete najít například:</p>
+                <p>• hodnotné útočné a odstřelovací zbraně,</p>
+                <p>• odpovídající zásobníky ke zbraním,</p>
+                <p>• kvalitní optiky a tlumiče,</p>
+                <p>• taktické vesty a pláty,</p>
+                <p>• helmy, batohy, bundy a kalhoty,</p>
+                <p>• peněžní odměny.</p>
+              </div>
+              <div class="bg-pustina-panel border border-pustina-border rounded-xl p-4 flex items-center">
+                <p>Výběr je náhodný. Z jednotlivých kategorií <strong class="text-white">oblečení, helem, vest a batohů</strong> může být v jedné odměně maximálně <strong class="text-white">jeden kus</strong>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ZÁLOŽKA 5: VANILLA CRAFTY (7 kategorií, BEZ luku a šípů) -->
+        <div data-helper-panel="vanilla-crafty" class="helper-topic-panel hidden space-y-6">
+          <div class="bg-pustina-panel border border-pustina-border rounded-2xl p-6 sm:p-8 space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-xs font-semibold uppercase tracking-wider text-emerald-300">
+                <i class="fa-solid fa-hammer mr-1.5"></i>Oficiální recepty DayZ
+              </span>
+              <span class="px-3 py-1 rounded-full bg-pustina-card border border-pustina-border text-xs font-semibold text-gray-300">
+                7 kategorií • Základní přežití
+              </span>
+            </div>
+            <h2 class="font-display font-bold text-2xl sm:text-4xl text-white">Vanilla crafty</h2>
+            <p class="text-sm sm:text-base text-gray-300 leading-relaxed max-w-4xl">
+              Kompletní přehled oficiálních vanilla receptů pro přežití v DayZ – od výroby prvního nože, lana a ohniště přes lov, batohy a Ghillie maskování až po zdravotnické pomůcky a stavbu základny.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- 1. Základní materiály a nástroje -->
+            <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3.5">
+              <h3 class="font-display font-bold text-2xl text-white border-b border-pustina-border pb-2.5">
+                <i class="fa-solid fa-toolbox text-emerald-400 mr-2"></i>1. Základní materiály a nástroje
+              </h3>
+              <ul class="space-y-2 text-xs sm:text-sm text-gray-300">
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Hadry (Rags):</strong> Ostrý nástroj (nůž / sekera) + oblečení</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Látkové proužky (Burlap Strips):</strong> Ostrý nástroj + pytlovina (Burlap Sack)</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Improvizované lano (Improvised Rope):</strong> 6× hadr + 6× hadr <em>nebo</em> nůž + střeva (Guts)</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Kamenný nůž (Stone Knife):</strong> 2× malý kámen <em>nebo</em> 1× malý kámen + velký balvan / skalní masiv</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Kostěný nůž (Bone Knife):</strong> 2× kost <em>nebo</em> 1× kost + velký balvan</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Provazový opasek (Rope Belt):</strong> Lano + nůž</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Kožený opasek (Leather Belt):</strong> Vydělaná kůže + nůž</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Vydělaná kůže (Tanned Leather):</strong> Zvířecí kůže + zahradnické vápno (Garden Lime)</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Látkový obal na zbraň (Burlap Weapon Wrap):</strong> 2× látkový proužek + tráva / rostlinný materiál (Plant Material)</li>
+              </ul>
+            </article>
+
+            <!-- 2. Oheň, vaření a přežití -->
+            <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3.5">
+              <h3 class="font-display font-bold text-2xl text-white border-b border-pustina-border pb-2.5">
+                <i class="fa-solid fa-fire text-pustina-copper mr-2"></i>2. Oheň, vaření a přežití
+              </h3>
+              <ul class="space-y-2 text-xs sm:text-sm text-gray-300">
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Ohniště (Fireplace):</strong> Krátký klacek nebo palivové dříví + podpal (hadry, papír, obvaz nebo kůra)</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Kamenný kruh na ohniště:</strong> Ohniště + 8× velký kámen</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Kamenná pec (Stone Oven):</strong> Ohniště + 16× velký kámen</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Improvizovaný zapalovač (Hand Drill Kit):</strong> Krátký klacek + kůra ze stromu (Tree Bark)</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Pochodeň (Torch):</strong> Krátký / dlouhý klacek + hadry (lze vylepšit tukem nebo pryskyřicí)</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Improvizovaný stojan na vaření:</strong> 2× krátký klacek + 1× dlouhý klacek</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Zaostřený klacek (na opékání):</strong> Dlouhý klacek + nůž</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border space-y-1">
+                  <p><strong class="text-white">Improvizovaný přístřešek (Improvised Shelter):</strong></p>
+                  <p class="text-xs text-gray-400">• Nejprve <strong class="text-gray-200">Shelter Kit:</strong> 4× krátký klacek + lano</p>
+                  <p class="text-xs text-gray-400">• Dostavba (3 varianty): 4× dlouhý klacek + <strong class="text-gray-200">50× krátký klacek</strong> / <strong class="text-gray-200">4× vydělaná kůže</strong> / <strong class="text-gray-200">4× celta (Tarp)</strong></p>
+                </li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- 3. Lov a rybaření -->
+            <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3.5">
+              <h3 class="font-display font-bold text-2xl text-white border-b border-pustina-border pb-2.5">
+                <i class="fa-solid fa-fish text-pustina-ice mr-2"></i>3. Lov a rybaření
+              </h3>
+              <ul class="space-y-2 text-xs sm:text-sm text-gray-300">
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Improvizovaný rybářský prut:</strong> Dlouhý klacek + lano</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Rybářský háček (kostěný / dřevěný):</strong> Nůž + kost <em>nebo</em> nůž + krátký klacek</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Návnada (Worm):</strong> Vykopat nožem / motykou / lopatou ze země a nasadit přímo na háček</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Malá past na ryby (Small Fish Trap):</strong> Plastová lahev + nůž</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Velká síťová past na ryby (Fish Net Trap):</strong> Síťovina (Netting) + drát (Metal Wire)</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Oko na králíky / slepice (Snare Trap):</strong> Krátký klacek + drát (Metal Wire)</li>
+              </ul>
+            </article>
+
+            <!-- 4. Batohy a oblečení -->
+            <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3.5">
+              <h3 class="font-display font-bold text-2xl text-white border-b border-pustina-border pb-2.5">
+                <i class="fa-solid fa-shirt text-pustina-amber mr-2"></i>4. Batohy a oblečení
+              </h3>
+              <ul class="space-y-2 text-xs sm:text-sm text-gray-300">
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Kurýrní vak (Courier Bag – 30 slotů):</strong> Pytlovina (Burlap Sack) + lano</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Improvizovaný batoh (Improvised Backpack – 42 slotů):</strong> Kurýrní vak + 3× krátký klacek</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Kožešinový vak (Fur Courier Bag – 30 slotů):</strong> Kůže z divočáka (Wild Boar Pelt) + lano</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Kožešinový batoh (Fur Backpack – 42 slotů):</strong> Kožešinový vak + 3× krátký klacek</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Kožený batoh (Leather Backpack – 63 slotů):</strong> Vydělaná kůže + sada na šití kůže (Leather Sewing Kit)</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Improvizované oblečení z hadrů (po 2–6 hadrech):</strong> Zavinovačka na hlavu, obličej, rukavice, tričko, kalhoty i boty na nohy (Foot Wraps)</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Páska na ruku (Armband):</strong> Pláštěnka (Raincoat) nebo vlajka + nůž</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border space-y-1">
+                  <p><strong class="text-white">Maskování Ghillie (hejkaly):</strong></p>
+                  <p class="text-xs text-gray-400">• <strong class="text-gray-200">Ghillie Gun Wrap / Hood:</strong> 2× látkový proužek + 1× síťovina (Netting)</p>
+                  <p class="text-xs text-gray-400">• <strong class="text-gray-200">Ghillie Bushrag:</strong> 4× látkový proužek + 2× síťovina</p>
+                  <p class="text-xs text-gray-400">• <strong class="text-gray-200">Ghillie Cloak:</strong> 6× látkový proužek + 3× síťovina</p>
+                  <p class="text-xs text-gray-400">• <strong class="text-gray-200">Ghillie Suit (celý oblek):</strong> 10× látkový proužek + 4× síťovina</p>
+                </li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- 5. Zbraně, pastičky a výbušniny -->
+            <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3.5">
+              <h3 class="font-display font-bold text-xl text-white border-b border-pustina-border pb-2.5">
+                <i class="fa-solid fa-bomb text-red-400 mr-2"></i>5. Zbraně, pastičky a výbušniny
+              </h3>
+              <ul class="space-y-2 text-xs sm:text-sm text-gray-300">
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Improvizovaný tlumič (Plastic Bottle Suppressor):</strong> Plastová lahev + lepicí páska (Duct Tape)</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Improvizované kopí (Improvised Spear):</strong> Dlouhý klacek + kost nebo kamenný nůž</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Baseballová pálka s hřebíky (Nailed Bat):</strong> Baseballová pálka + hřebíky</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Dřevěný kyj s drátem:</strong> Baseballová pálka + ostnatý drát</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Nástražný drát (Tripwire):</strong> 2× krátký klacek + drát (Metal Wire) – lze osadit granátem, dýmovnicí nebo Claymore</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Improvised Explosive (IED):</strong> Ochranný kufr (Protective Case) + elektronická opravná sada (Electrical Repair Kit) + výbušniny + odpalovač (Remote Detonator / budík / kuchyňská minutka)</li>
+              </ul>
+            </article>
+
+            <!-- 6. Zdravotnické vybavení -->
+            <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3.5">
+              <h3 class="font-display font-bold text-xl text-white border-b border-pustina-border pb-2.5">
+                <i class="fa-solid fa-kit-medical text-pustina-signal mr-2"></i>6. Zdravotnické vybavení
+              </h3>
+              <ul class="space-y-2 text-xs sm:text-sm text-gray-300">
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Dlaha na zlomenou nohu (Splint):</strong> 2× krátký klacek + 4× hadr <em>nebo</em> 1× celý obvaz (Bandage) <em>nebo</em> lepicí páska</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Krevní vak k transfuzi (IV Blood Bag):</strong> Naplněný krevní vak + IV Start Kit</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Fyziologický roztok (IV Saline Bag):</strong> Saline Bag + IV Start Kit</li>
+              </ul>
+            </article>
+
+            <!-- 7. Stavba základny -->
+            <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3.5">
+              <h3 class="font-display font-bold text-xl text-white border-b border-pustina-border pb-2.5">
+                <i class="fa-solid fa-house-chimney text-pustina-amber mr-2"></i>7. Stavba základny (Base Building)
+              </h3>
+              <ul class="space-y-2 text-xs sm:text-sm text-gray-300">
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Sada na plot (Fence Kit):</strong> 2× krátký klacek + lano</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Sada na strážní věž (Watchtower Kit):</strong> 4× krátký klacek + lano</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Sada na vlajkový stožár (Flagpole Kit):</strong> 3× krátký klacek + lano</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Dřevěná bedna (Wooden Crate – 50 slotů):</strong> 8× prkno (Wooden Plank) + 16× hřebík (Nails)</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <!-- ZÁLOŽKA 6: POKROČILÉ CRAFTY -->
+        <div data-helper-panel="pokrocile-crafty" class="helper-topic-panel hidden space-y-6">
+          <div class="bg-pustina-panel border border-pustina-border rounded-2xl p-6 sm:p-8 space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-3 py-1 rounded-full bg-red-500/15 border border-red-500/35 text-xs font-semibold uppercase tracking-wider text-red-300">
+                <i class="fa-solid fa-screwdriver-wrench mr-1.5"></i>Rozšířené serverové recepty
+              </span>
+              <span class="px-3 py-1 rounded-full bg-pustina-card border border-pustina-border text-xs font-semibold text-gray-300">
+                7 kategorií • Výroba v ruce
+              </span>
+            </div>
+            <h2 class="font-display font-bold text-2xl sm:text-4xl text-white">Pokročilé crafty</h2>
+            <p class="text-sm sm:text-base text-gray-300 leading-relaxed max-w-4xl">
+              Rozšířené recepty dostupné na serveru CZ/SK PUSTINA – výroba nářadí, plechů a hřebíků, kuše se šípy, koženého oblečení, postupné vylepšování batohů, medicína i opravy vozidel.
+            </p>
+          </div>
+
+          <!-- 1. Nástroje a průmyslové věci -->
+          <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-4">
+            <h3 class="font-display font-bold text-2xl text-white border-b border-pustina-border pb-2.5">
+              <i class="fa-solid fa-wrench text-pustina-amber mr-2"></i>1. Nástroje a průmyslové věci
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm text-gray-300">
+              <div class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Hřebíky (5 ks):</strong> Kámen + Brousek</div>
+              <div class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Hřebíky (24 ks):</strong> Drát / Ostnatý drát + Kleště</div>
+              <div class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Plech (Sheet Metal):</strong> Pila na železo / Ruční pila + Kapota / Kufr / Dveře auta</div>
+              <div class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Ostnatý drát:</strong> 20× Hřebíky + Drát</div>
+              <div class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Krabička hřebíků (70 ks):</strong> 70× Hřebíky + Papír</div>
+              <div class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Hořák (Horní díl svářečky):</strong> Zapalovač + Kovová trubka</div>
+              <div class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Kompletní svářečka:</strong> Malá / střední / velká Kartuš + Plynový hořák</div>
+              <div class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Brousek (Sharpening Stone):</strong> Kombinace 2× kamenný nůž</div>
+              <div class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Malý kámen (Small Stone):</strong> 2× velký kámen (Large Stone)</div>
+              <div class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Krumpáč nebo Štípací sekera:</strong> Velký kámen (Large Stone) + Topůrko (Tool Handle)</div>
+              <div class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Kleště (Pliers):</strong> Drát nebo Ostnatý drát + Kovová trubka (Pipe)</div>
+              <div class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Topůrko (Tool Handle):</strong> Štípací sekera (Splitting Axe) + Dřevěná kláda (Wooden Log)</div>
+            </div>
+          </article>
+
+          <!-- 2. Zbraně a munice & 3. Oblečení a kůže -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- 2. Zbraně a munice -->
+            <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3.5">
+              <h3 class="font-display font-bold text-2xl text-white border-b border-pustina-border pb-2.5">
+                <i class="fa-solid fa-crosshairs text-red-400 mr-2"></i>2. Zbraně a munice
+              </h3>
+              <ul class="space-y-2 text-xs sm:text-sm text-gray-300">
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Kuše:</strong> Dřevo na otop + Ocelové lanko</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Improvizovaný šíp:</strong> Krátký klacek + Nůž</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Vylepšený šíp:</strong> Improvizovaný šíp + Peří</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Lovecký šíp:</strong> Uhlíková ruda + 5× Vylepšený šíp</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Nášlapná mina:</strong> Granát + Budík</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Nástražný drát:</strong> 2× Krátký klacek + Ocelové lanko / Provaz / Drát</li>
+              </ul>
+            </article>
+
+            <!-- 3. Oblečení a kůže -->
+            <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3.5">
+              <h3 class="font-display font-bold text-2xl text-white border-b border-pustina-border pb-2.5">
+                <i class="fa-solid fa-vest text-pustina-ice mr-2"></i>3. Oblečení a kůže (kožené oblečení)
+              </h3>
+              <ul class="space-y-2 text-xs sm:text-sm text-gray-300">
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Vyčiněná kůže:</strong> Kůže zvířete + Hnojivo / Zahradnické vápno</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Šitíčko (Sewing Kit):</strong> Dřevěná jehla + provaz <span class="text-gray-400">(Dřevěná jehla: Krátký klacek + nůž / sekera apod.)</span></li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Šití na kůži (Leather Sewing Kit):</strong> Vyčiněná kůže + Šitíčko</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border space-y-1.5">
+                  <p><strong class="text-white">Kožené věci (Vyčiněná kůže + Šití na kůži):</strong></p>
+                  <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-xs text-gray-200 pt-1">
+                    <span class="bg-pustina-card px-2.5 py-1 rounded-lg border border-pustina-border">• Klobouk</span>
+                    <span class="bg-pustina-card px-2.5 py-1 rounded-lg border border-pustina-border">• Rukavice</span>
+                    <span class="bg-pustina-card px-2.5 py-1 rounded-lg border border-pustina-border">• Batoh (kožený pytel)</span>
+                    <span class="bg-pustina-card px-2.5 py-1 rounded-lg border border-pustina-border">• Vesta</span>
+                    <span class="bg-pustina-card px-2.5 py-1 rounded-lg border border-pustina-border">• Bunda</span>
+                    <span class="bg-pustina-card px-2.5 py-1 rounded-lg border border-pustina-border">• Kalhoty</span>
+                  </div>
+                </li>
+              </ul>
+            </article>
+          </div>
+
+          <!-- 4. Batohy a vylepšení -->
+          <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-pustina-border pb-2.5">
+              <h3 class="font-display font-bold text-2xl text-white">
+                <i class="fa-solid fa-suitcase-rolling text-pustina-copper mr-2"></i>4. Batohy a vylepšení
+              </h3>
+              <span class="text-xs font-semibold text-amber-300">‼️ Pozor na opotřebení při opakovaném spojování!</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm text-gray-300">
+              <div class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Kožešinový batoh:</strong> Kůže zvířete + Provaz</div>
+              <div class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Vylepšený kožešinový batoh:</strong> Kožešinový batoh + 3× klacek</div>
+              <div class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Pytlový batoh:</strong> Pytel + Provaz (vylepšený + 3× klacek)</div>
+              <div class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-amber-500/35">
+                <strong class="text-white">Vylepšení batohů + Šití na kůži:</strong> Vyrábí postupně větší a lepší batohy opakovaným spojením (od pytlových a kožešinových vaků přes Assault/Taloon a Hunting batoh až po Mountain a Field Backpack).
+              </div>
+            </div>
+          </article>
+
+          <!-- 5. Medicína a jídlo, 6. Opravy aut & 7. Ostatní -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- 5. Medicína a jídlo -->
+            <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3.5">
+              <h3 class="font-display font-bold text-xl text-white border-b border-pustina-border pb-2.5">
+                <i class="fa-solid fa-pills text-pustina-signal mr-2"></i>5. Medicína a jídlo
+              </h3>
+              <ul class="space-y-2 text-xs sm:text-sm text-gray-300">
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Obvaz (Bandage):</strong> 4× Hadr + Sada na šití</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Dezinfekční sprej:</strong> 1× Antibiotika (Tetracycline) + Láhev vody (100 %)</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Léky:</strong> Jedlá houba (Bedla / Hřib / Ryzec) + rostlinný materiál</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Uhlíková ruda (Charcoal):</strong> Kámen + Hasák</li>
+              </ul>
+            </article>
+
+            <!-- 6. Opravy aut -->
+            <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3.5">
+              <h3 class="font-display font-bold text-xl text-white border-b border-pustina-border pb-2.5">
+                <i class="fa-solid fa-car-burst text-pustina-ice mr-2"></i>6. Opravy aut
+              </h3>
+              <ul class="space-y-2 text-xs sm:text-sm text-gray-300">
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Dveře (oprava):</strong> Poškozené dveře + Svářečka = opravené dveře</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Pneumatika (oprava):</strong> Zničená pneu + Sada na opravu pneu (100 %) = Netknutá pneu</li>
+              </ul>
+            </article>
+
+            <!-- 7. Ostatní -->
+            <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3.5">
+              <h3 class="font-display font-bold text-xl text-white border-b border-pustina-border pb-2.5">
+                <i class="fa-solid fa-leaf text-emerald-400 mr-2"></i>7. Ostatní
+              </h3>
+              <ul class="space-y-2 text-xs sm:text-sm text-gray-300">
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Síťovina (Netting):</strong> 6× Hadr + Nůž / sekera apod.</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Maskovací síť (Camo Net):</strong> 4× Síťovina (Netting) + Rostlinný materiál</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Pytlovina (Proužky):</strong> Pytel + Nůž / sekera apod.</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Ohňostroj:</strong> Kouřový granát + Světlice</li>
+                <li class="bg-pustina-panel px-3.5 py-2.5 rounded-xl border border-pustina-border"><strong class="text-white">Hnojivo / Zahradnické vápno:</strong> Kurýrní vak (Pytel / kůže + Lano) + Rostlinný materiál (vápno lze dále doplnit na plný stav dalším rostlinným materiálem)</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== VANOCE START – celá vánoční sekce (#vanoce), po Vánocích smazat až po VANOCE END ===== -->
+      <section id="view-vanoce" data-view="vanoce" class="page-view hidden space-y-6">
+
+        <!-- Hlavička -->
+        <div class="xmas-card relative overflow-hidden border border-red-500/40 rounded-2xl p-6 sm:p-8">
+          <div class="xmas-snow" aria-hidden="true">
+            <span style="left:5%;animation-duration:9s;animation-delay:0s">❄</span>
+            <span style="left:18%;animation-duration:12s;animation-delay:2s;font-size:10px">❄</span>
+            <span style="left:32%;animation-duration:10s;animation-delay:4s">❄</span>
+            <span style="left:47%;animation-duration:14s;animation-delay:1s;font-size:9px">❄</span>
+            <span style="left:61%;animation-duration:11s;animation-delay:3s">❄</span>
+            <span style="left:74%;animation-duration:13s;animation-delay:5s;font-size:10px">❄</span>
+            <span style="left:88%;animation-duration:10s;animation-delay:2.5s">❄</span>
+          </div>
+          <div class="relative">
+            <span class="text-xs font-semibold uppercase tracking-widest text-red-300">Sezónní event • Prosinec</span>
+            <h1 class="font-display font-bold text-3xl sm:text-5xl text-white mt-1">🎄 Vánoce Pustina 🎄</h1>
+            <p class="text-sm sm:text-base text-gray-300 mt-2 max-w-3xl">Postavte si na base vánoční stromeček, ozdobte ho a na Štědrý den vám pod něj Ježíšek může nadělit dárky.</p>
+
+            <div class="flex flex-wrap items-center gap-3 mt-5">
+              <div class="bg-pustina-bg/80 border border-pustina-border rounded-xl px-4 py-3">
+                <span class="text-[11px] uppercase tracking-wider text-gray-400 block">Do Štědrého dne zbývá</span>
+                <p id="xmas-countdown" class="font-mono font-bold text-xl text-red-300">–</p>
+              </div>
+              <div class="bg-pustina-bg/80 border border-pustina-border rounded-xl px-4 py-3">
+                <span class="text-[11px] uppercase tracking-wider text-gray-400 block mb-1">🚩 Aktivní eventy</span>
+                <div class="flex flex-wrap gap-2">
+                  <span class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-green-500/15 text-green-300">🎄 Stromky s dárky</span>
+                  <span class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-red-500/15 text-red-300">🎅 Santa crashe</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stromek + Štědrý den -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-green-500/15 text-green-300">Obchodník Vietnamec</span>
+              <span class="text-xs text-gray-400 font-mono">Stavba na base</span>
+            </div>
+            <h2 class="font-display font-bold text-2xl text-white">🎄 Pustina Vánoční stromek</h2>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              U obchodníka <strong class="text-white">Vietnamec</strong> si nyní můžete koupit vánoční stromeček, který si postavíte na vaší base.
+            </p>
+            <ul class="space-y-2 text-sm text-gray-300">
+              <li class="flex gap-2"><i class="fa-solid fa-car-battery text-pustina-amber mt-0.5 w-4"></i><span>Ke stromečku lze zapojit <strong class="text-white">baterii</strong> a <strong class="text-white">vánoční světýlka</strong>.</span></li>
+              <li class="flex gap-2"><i class="fa-solid fa-star text-pustina-amber mt-0.5 w-4"></i><span>Na stromeček můžete pověsit až <strong class="text-white">30 typů ozdobiček</strong>.</span></li>
+            </ul>
+          </article>
+
+          <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-red-500/15 text-red-300">24. prosince</span>
+              <span class="text-xs text-gray-400 font-mono">Dárky od Ježíška</span>
+            </div>
+            <h2 class="font-display font-bold text-2xl text-white">🎅 Štědrý den</h2>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              Díky postavenému a ozdobenému stromečku na base máte šanci dostat od Ježíška dárečky na Štědrý den.
+              <strong class="text-white">Čím více ozdobený stromeček, tím větší šance na lepší dárky</strong> do jeho úložného prostoru.
+            </p>
+            <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-sm text-amber-200">
+              <i class="fa-solid fa-circle-info mr-1.5"></i>Prosím, nechte ve stromečku <strong>prázdné sloty</strong> – slouží pro dárky.
+            </div>
+          </article>
+        </div>
+
+        <!-- Ozdoby -->
+        <div class="bg-pustina-panel border border-pustina-border rounded-2xl p-6 sm:p-8 space-y-4">
+          <h2 class="font-display font-bold text-2xl sm:text-3xl text-white">🟢 Kde najít ozdoby? 🔴</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-pustina-card border border-pustina-border rounded-xl p-4 flex gap-3">
+              <div class="text-2xl">🎁</div>
+              <div>
+                <p class="font-semibold text-white">Dárky kolem stromečků</p>
+                <p class="text-sm text-gray-400">Event „Stromky s dárky“ po mapě.</p>
+              </div>
+            </div>
+            <div class="bg-pustina-card border border-pustina-border rounded-xl p-4 flex gap-3">
+              <div class="text-2xl">🛷</div>
+              <div>
+                <p class="font-semibold text-white">Saně ze Santa crashe</p>
+                <p class="text-sm text-gray-400">Event „Santa crash“.</p>
+              </div>
+            </div>
+          </div>
+          <p class="text-sm text-gray-300">
+            <i class="fa-solid fa-store-slash text-pustina-ice mr-1.5"></i>Ozdoby <strong class="text-white">nelze prodat u normálního obchodníka</strong>, pouze mezi hráči v <strong class="text-white">bazaru v Otmelu</strong>.
+          </p>
+          <div class="bg-sky-500/10 border border-sky-400/40 rounded-xl p-4 text-sm text-sky-100 space-y-1">
+            <p><i class="fa-solid fa-circle-exclamation text-sky-300 mr-1.5"></i>U dárku pod stromeček se také bere v úvahu, zda má stromek <strong class="text-white">plnou kolekci 30 různých ozdob</strong>.</p>
+            <p class="font-semibold text-white">Vyšší počet stejných ozdob snižuje kvalitu dárků – nehledě na to, zda je stromek plný či ne.</p>
+          </div>
+        </div>
+
+        <!-- Prémiový dárek -->
+        <div class="xmas-card border border-amber-500/40 rounded-2xl p-6 sm:p-8 space-y-5">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-widest text-pustina-amber">Pro každého hráče</span>
+            <h2 class="font-display font-bold text-2xl sm:text-3xl text-white mt-1">🎁 Prémiový dárek na Štědrý den 🎁</h2>
+          </div>
+
+          <p class="text-sm sm:text-base text-gray-300">
+            Každý hráč si může napsat <strong class="text-white">dopis Ježíškovi</strong> formou ticketu na našem Discordu.
+            Lze si přát <strong class="text-white">maximálně 3 věci / kompletní sety</strong> všeho druhu.
+          </p>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-pustina-bg/70 border border-red-500/30 rounded-xl p-5">
+              <p class="font-semibold text-red-300 mb-3"><i class="fa-solid fa-ban mr-1.5"></i>Co Ježíšek neumí splnit</p>
+              <ul class="space-y-2 text-sm text-gray-300">
+                <li class="flex gap-2"><i class="fa-solid fa-xmark text-red-400 mt-1 w-3"></i>Helikoptéry</li>
+                <li class="flex gap-2"><i class="fa-solid fa-xmark text-red-400 mt-1 w-3"></i>Kategorie vozidel: obrněná vozidla, trucky a speciály</li>
+                <li class="flex gap-2"><i class="fa-solid fa-xmark text-red-400 mt-1 w-3"></i>Peníze</li>
+                <li class="flex gap-2"><i class="fa-solid fa-xmark text-red-400 mt-1 w-3"></i>Veškeré bary z těžby</li>
+                <li class="flex gap-2"><i class="fa-solid fa-xmark text-red-400 mt-1 w-3"></i>Zbraně ráže .50 cal</li>
+              </ul>
+              <p class="text-xs text-gray-400 mt-3 italic">Přání nesmí obsahovat více totožných věcí.</p>
+            </div>
+
+            <div class="bg-pustina-bg/70 border border-pustina-border rounded-xl p-5 flex flex-col justify-between gap-4">
+              <div>
+                <p class="font-semibold text-white mb-2"><i class="fa-solid fa-envelope-open-text text-pustina-amber mr-1.5"></i>Jak napsat dopis</p>
+                <ol class="space-y-1.5 text-sm text-gray-300 list-decimal list-inside">
+                  <li>Připoj se na Discord serveru.</li>
+                  <li>Otevři kanál <strong class="text-white">#🎫ticket</strong> a založ ticket.</li>
+                  <li>Napiš max. 3 přání (věci nebo kompletní sety).</li>
+                </ol>
+              </div>
+              <a href="https://discord.gg/D6yV8ax4hY" target="_blank" rel="noopener noreferrer"
+                 class="inline-flex items-center justify-center gap-2 bg-[#5865F2] hover:bg-[#4752C4] text-white text-sm font-semibold px-4 py-3 rounded-xl transition">
+                <i class="fa-brands fa-discord text-base"></i> Napsat Ježíškovi na Discordu
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- ===== VANOCE END ===== -->
+
+      <!-- ========================================================= -->
+      <!-- 3. NOVINKY & MECHANIKY (#novinky)                         -->
+      <!-- ========================================================= -->
+      <section id="view-novinky" data-view="novinky" class="page-view hidden space-y-6">
+        <div class="bg-pustina-panel border border-pustina-border rounded-2xl p-6 sm:p-8">
+          <span class="text-xs font-semibold uppercase tracking-widest text-pustina-copper">Herní systémy na serveru</span>
+          <h1 class="font-display font-bold text-3xl sm:text-5xl text-white mt-1">Novinky & Mechaniky</h1>
+          <p class="text-sm sm:text-base text-gray-400 mt-2">Přehled klíčových funkcí a unikátních mechanik, které dělají hraní na CZ/SK PUSTINA přehlednějším a zábavnějším.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-pustina-copper/15 text-pustina-copper">Garáže</span>
+              <span class="text-xs text-gray-400 font-mono">PIN zabezpečení</span>
+            </div>
+            <h2 class="font-display font-bold text-2xl text-white">Virtuální garáže</h2>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              Po umístění garáže na base nastavíte vlastní <strong class="text-white">1–4 místný PIN kód</strong> a potvrdíte zónu spawnu (<strong class="text-white">Set spawn area</strong>). Přístup má pouze hráč, který zná kód. Při 5 a více chybných pokusech dostává hráč poškození 5 % a flashback.
+            </p>
+          </article>
+
+          <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-pustina-ice/15 text-pustina-ice">Obchod • Otmel</span>
+              <span class="text-xs text-gray-400 font-mono">Bazar hráčů</span>
+            </div>
+            <h2 class="font-display font-bold text-2xl text-white">Hráčský bazar v Otmelu</h2>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              V obchodní zóně <strong class="text-white">Otmel</strong> funguje hráčský trh pro prodej itemů i vozidel mezi hráči (max. <strong class="text-white">20 položek</strong> na hráče, vlastní cena, <strong class="text-white">1% poplatek</strong> za vystavení, výdrž inzerátu <strong class="text-white">8 dní</strong>).
+            </p>
+          </article>
+
+          <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-pustina-amber/15 text-pustina-amber">Energie & Voda</span>
+              <span class="text-xs text-gray-400 font-mono">Solární systém</span>
+            </div>
+            <h2 class="font-display font-bold text-2xl text-white">Solární napájení základny</h2>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              Solární panely sledují polohu slunce i počasí, dobíjejí až <strong class="text-white">2 baterie</strong> a přes rozbočovače a pákové spínače napájejí osvětlení base i elektrické vodní čerpadlo. Komponenty koupíte u obchodníka <strong class="text-white">Vietnamec se smíšeným zbožím</strong>.
+            </p>
+          </article>
+
+          <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-pustina-signal/15 text-pustina-signal">Ochrana lootu</span>
+              <span class="text-xs text-gray-400 font-mono">2 hodiny</span>
+            </div>
+            <h2 class="font-display font-bold text-2xl text-white">Body Bags (Pytle na mrtvoly)</h2>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              Po smrti hráče (přežití nad 5 minut) se tělo po <strong class="text-white">3 minutách</strong> změní na body bag, který vydrží <strong class="text-white">2 hodiny</strong> i přes restart serveru. Otevře ho pouze majitel (<code class="text-pustina-signal">F odemknout</code> + <code class="text-pustina-signal">Tab otevřít</code>), spoluhráč ho však může odnést.
+            </p>
+          </article>
+
+          <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-pustina-ice/15 text-pustina-ice">Startovní výbava</span>
+              <span class="text-xs text-gray-400 font-mono">Neprodejné</span>
+            </div>
+            <h2 class="font-display font-bold text-2xl text-white">Fresh Spawn Gear & Pustina Ifak</h2>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              Noví hráči po spawnu dostávají custom retexturované startovní oblečení Pustina (neprodejné). Na <strong class="text-white">Military Tier 3–4</strong> a v eventech lze navíc najít <strong class="text-white">Pustina Ifak</strong> (4 použití po 25 % zdraví) a přístupovou kartu <strong class="text-white">Snafu</strong>.
+            </p>
+          </article>
+
+          <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-pustina-copper/15 text-pustina-copper">Příběhové úkoly</span>
+              <span class="text-xs text-gray-400 font-mono">Questy & Eventy</span>
+            </div>
+            <h2 class="font-display font-bold text-2xl text-white">Custom příběhové úkoly & Eventy</h2>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              Na mapě na vás čekají custom příběhové úkoly, pravidelné AI konvoje, AI lokace a hádanky s bednami s odměnou, které jsou propojené s Discord notifikacemi.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- 4. Obchod & tipy (#obchod)                               -->
+      <!-- ========================================================= -->
+      <section id="view-obchod" data-view="obchod" class="page-view hidden space-y-6">
+        <div class="bg-pustina-panel border border-pustina-border rounded-2xl p-6 sm:p-8">
+          <span class="text-xs font-semibold uppercase tracking-widest text-pustina-ice">Obchodní zóny & Pravidla bazaru</span>
+          <h1 class="font-display font-bold text-3xl sm:text-5xl text-white mt-1">Obchod & tipy</h1>
+          <p class="text-sm sm:text-base text-gray-400 mt-2">Přehled obchodních zón na mapě Chernarus, fungování hráčského bazaru v Otmelu a praktické tipy.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-2.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-pustina-copper block">Jih mapy Chernarus</span>
+            <h2 class="font-display font-bold text-2xl text-white">Otmel</h2>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              <strong class="text-white">Snafu obchodník:</strong> Dostupný pouze v Otmelu se Snafu přístupovou kartou (Tier 3–4 military loot nebo denní odměny).
+            </p>
+            <p class="text-sm text-gray-300 leading-relaxed border-t border-pustina-border pt-2.5">
+              <strong class="text-white">Hráčský bazar:</strong> Obchodování mezi hráči (max. 20 položek, 1% poplatek, platnost 8 dní).
+            </p>
+          </div>
+
+          <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-2.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-pustina-signal block">Východní střed mapy</span>
+            <h2 class="font-display font-bold text-2xl text-white">Romashka</h2>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              <strong class="text-white">Dealer :</strong> Obchodní zóna ve východní části mapy zaměřená na výkup drog.
+            </p>
+          </div>
+
+          <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-2.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-pustina-ice block">Sever mapy Chernarus</span>
+            <h2 class="font-display font-bold text-2xl text-white">Pobeda</h2>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              <strong class="text-white">MMG & Těžební obchodník:</strong> Kompletní výbava MMG a výkup vytěžených surovin ze severních dolů (kompletní ceník najdete v sekci <em>Herní pomocník & tipy → Těžba & Suroviny</em>).
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3">
+            <h2 class="font-display font-bold text-2xl text-white">🛒 Tipy a pravidla pro hráčský bazar</h2>
+            <ul class="space-y-2.5 text-sm text-gray-300">
+              <li class="bg-pustina-panel p-3.5 rounded-xl border border-pustina-border">• <strong class="text-white">Věci vkládejte z rukou:</strong> Pokud prodáváte oblečení nebo batoh, který máte na sobě, prodají se i věci uložené uvnř.</li>
+              <li class="bg-pustina-panel p-3.5 rounded-xl border border-pustina-border">• <strong class="text-white">Nákup vozidla v bazaru:</strong> Po zakoupení vozidla dostanete klíč. Ihned nasaďte vlastní 8místný <strong class="text-white">carlock</strong> a původní klíč vyhoďte – nezamykejte jím vozidlo.</li>
+              <li class="bg-pustina-panel p-3.5 rounded-xl border border-pustina-border">• <strong class="text-white">Stažení nabídky:</strong> Neprodané zboží si můžete z bazaru vyzvednout zpět do 8 dnů bez dalšího poplatku.</li>
+            </ul>
+          </div>
+
+          <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3">
+            <h2 class="font-display font-bold text-2xl text-white">🔧 Praktické tipy do pustiny</h2>
+            <ul class="space-y-2.5 text-sm text-gray-300">
+              <li class="bg-pustina-panel p-3.5 rounded-xl border border-pustina-border">• <strong class="text-white">Propojené veřejné garáže:</strong> Garáže u obchodníků a na čerpacích stanicích jsou propojené – vozidlo uložené na jihu vytáhnete i na severu.</li>
+              <li class="bg-pustina-panel p-3.5 rounded-xl border border-pustina-border">• <strong class="text-white">Solární zapojení:</strong> Kabely zapojujete kleštěmi (min. 20 m). Zelená linie značí platné propojení, červená překážku nebo vzdálenost.</li>
+              <li class="bg-pustina-panel p-3.5 rounded-xl border border-pustina-border">• <strong class="text-white">Demontáž solárů:</strong> Postavený solární panel nelze sbalit do krabice – odstranit jde pouze krumpáčem. Ostatní díly demontujete šroubovákem.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- 5. ODMĚNY (#odmeny)                                       -->
+      <!-- ========================================================= -->
+      <section id="view-odmeny" data-view="odmeny" class="page-view hidden space-y-6">
+        <div class="bg-pustina-panel border border-pustina-border rounded-2xl p-6 sm:p-8">
+          <span class="text-xs font-semibold uppercase tracking-widest text-pustina-amber">Reward systém za hraní</span>
+          <h1 class="font-display font-bold text-3xl sm:text-5xl text-white mt-1">Hodinové a denní odměny</h1>
+          <p class="text-sm sm:text-base text-gray-400 mt-2">Získejte herní měnu přímo na účet za každou odehranou hodinu a bonusové bedny příkazem <code class="text-pustina-signal">/claim</code>.</p>
+        </div>
+
+        <!-- Interaktivní kalkulačka odměn -->
+        <div class="bg-pustina-card border border-pustina-amber/40 rounded-2xl p-5 sm:p-7 shadow-xl">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div class="flex-1 space-y-5">
+              <div>
+                <h2 class="font-display font-bold text-2xl text-white">
+                  <i class="fa-solid fa-calculator text-pustina-amber mr-2"></i>Kalkulačka odměn
+                </h2>
+                <p class="text-xs sm:text-sm text-gray-400">Nastavte počet hodin v kuse a délku denního streaku.</p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <div class="flex justify-between text-sm mb-2">
+                    <label for="slider-hours" class="text-gray-300 font-medium">Odehrané hodiny:</label>
+                    <span id="label-hours" class="font-mono font-bold text-pustina-signal">1. hodina</span>
+                  </div>
+                  <input id="slider-hours" type="range" min="1" max="16" value="1" oninput="recalcRewards()"
+                         class="w-full accent-pustina-copper cursor-pointer h-2 bg-pustina-bg rounded-lg" />
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-sm mb-2">
+                    <label for="slider-streak" class="text-gray-300 font-medium">Denní streak:</label>
+                    <span id="label-streak" class="font-mono font-bold text-pustina-amber">Den 1</span>
+                  </div>
+                  <input id="slider-streak" type="range" min="1" max="31" value="1" oninput="recalcRewards()"
+                         class="w-full accent-pustina-copper cursor-pointer h-2 bg-pustina-bg rounded-lg" />
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-pustina-bg border border-pustina-border rounded-xl p-4 sm:p-5 lg:w-80 shrink-0 space-y-3">
+              <div class="flex justify-between items-center pb-2.5 border-b border-pustina-border">
+                <span class="text-xs text-gray-400">Sazba za aktuální hodinu:</span>
+                <span id="out-hour-rate" class="font-mono font-bold text-white">1 000</span>
+              </div>
+              <div class="flex justify-between items-center pb-2.5 border-b border-pustina-border">
+                <span class="text-xs text-gray-400">Celkem za hodiny na účet:</span>
+                <span id="out-hour-sum" class="font-mono font-bold text-pustina-signal">1 000</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-xs text-gray-400">Denní odměna (/claim):</span>
+                <span id="out-daily-amt" class="font-mono font-bold text-pustina-amber text-sm sm:text-base">2 000 + 4–8 itemů</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3">
+            <h2 class="font-display font-bold text-2xl text-white">⏱️ Hodinové odměny</h2>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              Za 1. hodinu získáte <strong class="text-white">1 000</strong> a každá další hodina zvyšuje odměnu o <strong class="text-pustina-signal">+250</strong> až po strop <strong class="text-white">5 000/hod</strong> (od 16. hodiny). Pokud se odpojíte a vrátíte do <strong class="text-white">30 minut</strong>, řada pokračuje.
+            </p>
+          </div>
+
+          <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3">
+            <h2 class="font-display font-bold text-2xl text-white">📦 Denní streak & Příkazy</h2>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              Odměna roste od <strong class="text-white">2 000</strong> (Den 1) přes <strong class="text-white">60 000</strong> (Den 30) až na <strong class="text-pustina-signal">62 000 denně</strong> (Den 31+) + <strong class="text-white">4 až 8 itemů</strong> (léky, nářadí, zbraně, MMG gear, jídlo). Streak se resetuje po vynechání více než 48 hodin.
+            </p>
+            <div class="flex flex-wrap gap-2 pt-1 text-xs font-mono">
+              <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-signal">/claim – spawne bednu (mizí po 5 min)</span>
+              <span class="px-3 py-1.5 rounded-lg bg-pustina-panel border border-pustina-border text-pustina-amber">/odmena – stav streaku a časovač</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- 6. PRAVIDLA (#pravidla)                                   -->
+      <!-- ========================================================= -->
+      <section id="view-pravidla" data-view="pravidla" class="page-view hidden space-y-6">
+        <div class="bg-pustina-panel border border-pustina-border rounded-2xl p-6 sm:p-8">
+          <span class="text-xs font-semibold uppercase tracking-widest text-pustina-signal">Férová hra & Stabilita serveru</span>
+          <h1 class="font-display font-bold text-3xl sm:text-5xl text-white mt-1">Pravidla serveru a stavba base</h1>
+          <p class="text-sm sm:text-base text-gray-400 mt-2">Závazná pravidla pro všechny hráče na serveru CZ/SK PUSTINA.</p>
+        </div>
+
+        <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-4">
+          <h2 class="font-display font-bold text-2xl text-white">📕 Obecná pravidla & Anti-Glitch</h2>
+          <ul class="space-y-2.5 text-sm text-gray-300">
+            <li class="bg-pustina-panel p-3.5 rounded-xl border border-pustina-border">• <strong class="text-white">Zákaz cheatů, glitchů a bugování:</strong> Jakékoli zneužívání herních chyb, duplikace nebo prolézání texturami znamená okamžitý ban. Povinnost nahlásit cheatera ve vlastní skupině.</li>
+            <li class="bg-pustina-panel p-3.5 rounded-xl border border-pustina-border">• <strong class="text-white">Vozidla a garáže:</strong> Vozidlo nebo loď nesmí zůstat mimo virtuální garáž déle než <strong class="text-white">48 hodin</strong>. U obchodníků je limit volného parkování max. <strong class="text-white">24 hodin</strong>.</li>
+            <li class="bg-pustina-panel p-3.5 rounded-xl border border-pustina-border">• <strong class="text-white">Obrana majetku:</strong> Nezamknuté vozidlo mimo obchodní zónu lze odcizit. Na vlastní base a u vlastního vozidla máte právo na obranu majetku.</li>
+            <li class="bg-pustina-panel p-3.5 rounded-xl border border-pustina-border">• <strong class="text-white">Těžební komplexy a pořádek:</strong> Zákaz pravidelného odlogování v těžebních komplexech. Nepohazujte itemy po zemi – používejte popelnice u obchodníků nebo oheň.</li>
+            <li class="bg-pustina-panel p-3.5 rounded-xl border border-pustina-border">• <strong class="text-white">Slušné chování:</strong> Zákaz toxicity, urážek a propagace cizích serverů ve hře i na Discordu.</li>
+          </ul>
+        </div>
+
+        <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h2 class="font-display font-bold text-2xl text-white">🏗️ Pravidla stavby base</h2>
+            <span class="text-xs font-semibold px-3 py-1 rounded-lg bg-red-500/15 text-red-300 border border-red-500/30 w-fit">Neaktivní base po 14 dnech mizí</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-300">
+            <div class="bg-pustina-panel p-4 rounded-xl border border-pustina-border space-y-1.5">
+              <h3 class="font-semibold text-white">Rozsah & Limity staveb</h3>
+              <p>• Nutná vlajka, max. <strong class="text-white">1 základna</strong> na hráče/skupinu.</p>
+              <p>• Vanilla: max. <strong class="text-white">4× věž</strong>, <strong class="text-white">2× budova</strong>, <strong class="text-white">40 plotů</strong>.</p>
+              <p>• BBP / Expansion: půdorys max. <strong class="text-white">6×6</strong>, výška max. <strong class="text-white">2 patra + střecha</strong>.</p>
+            </div>
+
+            <div class="bg-pustina-panel p-4 rounded-xl border border-pustina-border space-y-1.5">
+              <h3 class="font-semibold text-white">Vzdálenosti & Úložiště</h3>
+              <p>• Min. <strong class="text-white">700 m</strong> od military, obchodníků a dolů; <strong class="text-white">400 m</strong> mezi base; <strong class="text-white">200 m</strong> od hlavní žluté silnice.</p>
+              <p>• Max. <strong class="text-white">10× úložiště</strong> (virtuální barely jsou bez limitu), <strong class="text-white">5× světlo</strong>, <strong class="text-white">2× skleník</strong>, <strong class="text-white">12× políčko</strong>.</p>
+              <p>• Při odchodu z base zavírejte úložiště a zhasínejte světla.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- 7. PODPORA / DONATE (#podpora)                            -->
+      <!-- ========================================================= -->
+      <section id="view-podpora" data-view="podpora" class="page-view hidden space-y-6">
+        <div class="bg-pustina-panel border border-pustina-ice/40 rounded-2xl p-6 sm:p-8">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pustina-signal/15 border border-pustina-signal/35 text-xs font-semibold text-pustina-signal mb-3">
+            <i class="fa-solid fa-shield-check"></i>
+            <span>100% ANTI-PAY-TO-WIN POLITIKA</span>
+          </div>
+          <h1 class="font-display font-bold text-3xl sm:text-5xl text-white">Podpora serveru / Dobrovolný Donate</h1>
+          <p class="text-sm sm:text-base text-gray-300 mt-2 max-w-3xl leading-relaxed">
+            Server <strong class="text-white">CZ/SK PUSTINA</strong> je postaven na férové hře pro všechny bez rozdílu. Žádné zbraně, výbava ani herní výhody za reálné peníze zde neexistují.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3">
+            <h2 class="font-display font-bold text-2xl text-white">
+              <i class="fa-solid fa-ban text-pustina-copper mr-2"></i>Přísný zákaz Pay-to-Win
+            </h2>
+            <ul class="space-y-2.5 text-sm text-gray-300">
+              <li class="bg-pustina-panel p-3.5 rounded-xl border border-pustina-border">• <strong class="text-white">Žádné herní itemy ani zbraně:</strong> Za dobrovolný příspěvek nezískáte zbraně, munici, stavební materiál, vozidla ani herní měnu.</li>
+              <li class="bg-pustina-panel p-3.5 rounded-xl border border-pustina-border">• <strong class="text-white">Žádné VIP výhody ani přednostní práva:</strong> Příspěvek nezakládá nárok na VIP balíčky, prioritu ve frontě ani výjimky z pravidel serveru.</li>
+              <li class="bg-pustina-panel p-3.5 rounded-xl border border-pustina-border">• <strong class="text-white">Soulad s pravidly Bohemia Interactive:</strong> Provoz serveru respektuje pravidla komunitních serverů DayZ (povoleny pouze čistě kosmetické retextury bez vlivu na hratelnost).</li>
+            </ul>
+          </div>
+
+          <div class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-4 flex flex-col justify-between">
+            <div class="space-y-3">
+              <h2 class="font-display font-bold text-2xl text-white">
+                <i class="fa-solid fa-server text-pustina-ice mr-2"></i>Na co slouží dobrovolné příspěvky
+              </h2>
+              <p class="text-sm text-gray-300 leading-relaxed">
+                Veškeré dobrovolné dary jdou výhradně na pokrytí nákladů za pronájem herního serveru u <strong class="text-white">Fakahedy</strong> a technické zázemí komunity <strong class="text-white">CZ/SK PUSTINA</strong>.
+              </p>
+              <p class="text-xs text-gray-400 leading-relaxed">
+                Příspěvek je zcela dobrovolný a nenárokový. Pokud chcete provoz serveru podpořit, ozvěte se nám přes komunitní Discord.
+              </p>
+            </div>
+
+            <div class="bg-pustina-panel border border-dashed border-pustina-ice/45 rounded-xl p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-pustina-ice">Dobrovolný příspěvek (Ticket / Discord)</span>
+                <span class="px-2.5 py-0.5 rounded-md bg-pustina-signal/15 text-pustina-signal text-xs font-semibold">Bez herních výhod</span>
+              </div>
+              <a href="https://discord.gg/D6yV8ax4hY" target="_blank" rel="noopener noreferrer"
+                 class="inline-flex items-center justify-center gap-2 w-full bg-pustina-card hover:bg-pustina-bg border border-pustina-border text-white text-xs sm:text-sm font-semibold py-2.5 px-4 rounded-xl transition">
+                <i class="fa-brands fa-discord text-[#5865F2]"></i>
+                <span>Podpořit provoz přes Discord</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- 8. PRÁVNÍ INFO & GDPR (#pravni-info)                      -->
+      <!-- ========================================================= -->
+      <section id="view-pravni-info" data-view="pravni-info" class="page-view hidden space-y-6">
+        <div class="bg-pustina-panel border border-pustina-border rounded-2xl p-6 sm:p-8">
+          <span class="text-xs font-semibold uppercase tracking-widest text-pustina-ice">Transparentnost & Ochrana soukromí</span>
+          <h1 class="font-display font-bold text-3xl sm:text-5xl text-white mt-1">Právní informace & GDPR</h1>
+          <p class="text-sm sm:text-base text-gray-400 mt-2">Základní informace o provozu komunitního webu CZ/SK PUSTINA a ochraně osobních údajů.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3">
+            <h2 class="font-display font-bold text-2xl text-white">1. Soukromý komunitní projekt</h2>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              Tento web je provozován jako soukromý, neoficiální komunitní rozcestník pro herní server <strong class="text-white">CZ/SK PUSTINA</strong> (mapa Chernarus, IP: <code class="text-pustina-signal">185.180.2.92:27581</code>).
+            </p>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              <strong class="text-white">Vztah k Bohemia Interactive:</strong> Server ani tyto stránky nejsou oficiálním produktem ani službou společnosti <strong class="text-white">Bohemia Interactive a.s.</strong> a nejsou s ní nijak spojeny ani jí sponzorovány. DayZ je ochrannou známkou společnosti Bohemia Interactive a.s.
+            </p>
+          </article>
+
+          <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3">
+            <h2 class="font-display font-bold text-2xl text-white">2. Kontakt na správce</h2>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              Přímým kontaktním spojením na správce projektu pro dotazy, připomínky či právní záležitosti je osobní Discord profil nebo e-mail serveru:
+            </p>
+            <div class="bg-pustina-panel border border-pustina-border rounded-xl p-3.5 text-sm space-y-1.5">
+              <p><strong class="text-white">Správce projektu:</strong> Johny2000 (Tým CZ/SK PUSTINA)</p>
+              <p><strong class="text-white">Discord:</strong> <a href="https://discord.com/users/745324409073434795" target="_blank" rel="noopener noreferrer" class="text-pustina-ice underline break-all">https://discord.com/users/745324409073434795</a></p>
+              <p><strong class="text-white">E-mail:</strong> <a href="mailto:czskpustina@seznam.cz" class="text-pustina-ice underline">czskpustina@seznam.cz</a></p>
+            </div>
+          </article>
+
+          <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3">
+            <h2 class="font-display font-bold text-2xl text-white">3. Zásady ochrany osobních údajů (GDPR)</h2>
+            <ul class="space-y-2 text-sm text-gray-300">
+              <li>• Web nevyužívá registraci uživatelských účtů, kontaktní formuláře ani veřejné komentáře.</li>
+              <li>• Nesbíráme ani nezpracováváme žádné osobní údaje návštěvníků webu.</li>
+              <li>• Poskytovatel webhostingu může v rámci běžného provozu a zabezpečení sítě dočasně logovat standardní technické přístupové údaje (např. IP adresu a čas požadavku).</li>
+            </ul>
+          </article>
+
+          <article class="bg-pustina-card border border-pustina-border rounded-2xl p-6 space-y-3">
+            <h2 class="font-display font-bold text-2xl text-white">4. Cookies & Externí služby</h2>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              <strong class="text-white">Cookies:</strong> Stránka nepoužívá žádné reklamní ani analytické sledovací cookies třetích stran.
+            </p>
+            <p class="text-sm text-gray-300 leading-relaxed">
+              <strong class="text-white">Externí odkazy:</strong> Při přechodu na komunitní Discord nebo herní server se uplatňují podmínky příslušných služeb.
+            </p>
+          </article>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Patička -->
+  <footer class="bg-pustina-panel border-t border-pustina-border py-8 text-sm text-gray-400">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="text-center sm:text-left">
+        <p class="font-display font-bold text-lg text-white">
+          CZ/SK <span class="text-pustina-copper">PUSTINA</span> • Chernarus
+        </p>
+        <p class="text-xs text-gray-500 mt-0.5">
+          <span>IP: 185.180.2.92:27581 • Neoficiální komunitní server hry DayZ</span>
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold">
+        <a href="#podpora" data-nav="podpora"
+           class="px-3.5 py-2 rounded-xl bg-pustina-card hover:bg-pustina-bg border border-pustina-border text-gray-200 transition">
+          Podpora / Donate
+        </a>
+        <a href="#pravni-info" data-nav="pravni-info"
+           class="px-3.5 py-2 rounded-xl bg-pustina-card hover:bg-pustina-bg border border-pustina-border text-gray-200 transition">
+          Právní info & GDPR
+        </a>
+        <a href="https://discord.gg/D6yV8ax4hY" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#5865F2]/15 hover:bg-[#5865F2]/25 border border-[#5865F2]/40 text-white transition">
+          <i class="fa-brands fa-discord text-[#5865F2]"></i>
+          <span>Discord</span>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const VALID_VIEWS = ['prehled', 'vanoce' /* VANOCE */, 'pomocnik', 'novinky', 'obchod', 'odmeny', 'pravidla', 'podpora', 'pravni-info'];
+    let toastTimer = null;
+
+    // Zobrazení toast zprávy bez použití alert()
+    function showToast(title, message, isWarning = false) {
+      const box = document.getElementById('toast-box');
+      const icon = document.getElementById('toast-icon');
+      document.getElementById('toast-title').textContent = title;
+      document.getElementById('toast-message').textContent = message;
+      icon.className = isWarning ? 'fa-solid fa-triangle-exclamation text-amber-300' : 'fa-solid fa-check';
+      box.classList.remove('translate-y-16', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('translate-y-16', 'opacity-0');
+      }, 2800);
+    }
+
+    // Přepínání záložek v sekci Herní pomocník & tipy
+    function selectHelperTopic(topicKey) {
+      document.querySelectorAll('.helper-topic-panel').forEach((panel) => {
+        if (panel.dataset.helperPanel === topicKey) {
+          panel.classList.remove('hidden');
+        } else {
+          panel.classList.add('hidden');
+        }
+      });
+
+      document.querySelectorAll('.helper-topic-btn').forEach((btn) => {
+        const isActive = btn.dataset.helperBtn === topicKey;
+        if (isActive) {
+          btn.className = 'helper-topic-btn flex items-center justify-center gap-2 px-3 py-3 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer bg-pustina-copper border-pustina-copper text-white shadow-lg shadow-pustina-copper/20';
+        } else {
+          btn.className = 'helper-topic-btn flex items-center justify-center gap-2 px-3 py-3 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer bg-pustina-card border-pustina-border text-gray-300 hover:text-white hover:border-pustina-amber/50';
+        }
+      });
+    }
+
+    // Přepínání samostatných pohledů podle hashe v URL
+    function navigateTo(viewName, updateHash = true) {
+      const targetView = VALID_VIEWS.includes(viewName) ? viewName : 'prehled';
+
+      document.querySelectorAll('.page-view').forEach((section) => {
+        if (section.dataset.view === targetView) {
+          section.classList.remove('hidden');
+        } else {
+          section.classList.add('hidden');
+        }
+      });
+
+      document.querySelectorAll('.nav-link').forEach((link) => {
+        const isCurrent = link.dataset.nav === targetView;
+        const isMobileDrawer = Boolean(link.closest('#mobile-drawer'));
+        const isMobilePill = Boolean(link.closest('.xl\\:hidden.flex'));
+        const isFooterBtn = Boolean(link.closest('footer'));
+
+        if (isMobileDrawer) {
+          link.className = isCurrent
+            ? 'nav-link block px-4 py-3 rounded-xl text-sm font-semibold bg-pustina-copper text-white'
+            : 'nav-link block px-4 py-3 rounded-xl text-sm font-semibold text-gray-300 hover:bg-pustina-card hover:text-white';
+        } else if (isMobilePill) {
+          link.className = isCurrent
+            ? 'nav-link shrink-0 px-3.5 py-2 rounded-full transition bg-pustina-copper text-white font-semibold'
+            : 'nav-link shrink-0 px-3.5 py-2 rounded-full transition bg-pustina-card/80 text-gray-300 hover:text-white';
+        } else if (isFooterBtn) {
+          link.className = isCurrent
+            ? 'px-3.5 py-2 rounded-xl bg-pustina-copper text-white border border-pustina-copper transition'
+            : 'px-3.5 py-2 rounded-xl bg-pustina-card hover:bg-pustina-bg border border-pustina-border text-gray-200 transition';
+        } else {
+          link.className = isCurrent
+            ? 'nav-link px-3 py-2 rounded-xl transition bg-pustina-copper text-white font-semibold'
+            : 'nav-link px-3 py-2 rounded-xl transition text-gray-300 hover:text-white hover:bg-pustina-card';
+        }
+      });
+
+      const drawer = document.getElementById('mobile-drawer');
+      const drawerIcon = document.getElementById('mobile-drawer-icon');
+      if (drawer && !drawer.classList.contains('hidden')) {
+        drawer.classList.add('hidden');
+        if (drawerIcon) drawerIcon.className = 'fa-solid fa-bars text-base';
+      }
+
+      if (updateHash && window.location.hash !== '#' + targetView) {
+        window.location.hash = '#' + targetView;
+      }
+
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    document.querySelectorAll('[data-nav]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        const view = el.dataset.nav;
+        if (view) {
+          e.preventDefault();
+          navigateTo(view, true);
+        }
+      });
+    });
+
+    window.addEventListener('hashchange', () => {
+      const hashView = window.location.hash.replace(/^#/, '');
+      if (hashView === 'konvoje') {
+        navigateTo('pomocnik', false);
+        selectHelperTopic('konvoje');
+      } else {
+        navigateTo(hashView || 'prehled', false);
+      }
+    });
+
+    document.getElementById('mobile-drawer-btn').addEventListener('click', () => {
+      const drawer = document.getElementById('mobile-drawer');
+      const icon = document.getElementById('mobile-drawer-icon');
+      const willOpen = drawer.classList.contains('hidden');
+      drawer.classList.toggle('hidden');
+      icon.className = willOpen ? 'fa-solid fa-xmark text-base' : 'fa-solid fa-bars text-base';
+    });
+
+    // Kopírování IP adresy do schránky
+    function copyServerIP(btnEl) {
+      const ipTextEl = document.getElementById('server-ip-text');
+      const ip = (ipTextEl ? ipTextEl.textContent.trim() : '') || '185.180.2.92:27581';
+
+      const textarea = document.createElement('textarea');
+      textarea.value = ip;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.select();
+
+      try {
+        document.execCommand('copy');
+      } catch (err) {
+        console.error('Kopírování selhalo:', err);
+      }
+      document.body.removeChild(textarea);
+
+      if (btnEl) {
+        const label = btnEl.querySelector('.btn-label');
+        if (label) {
+          const prev = label.textContent;
+          label.textContent = 'IP zkopírována!';
+          setTimeout(() => {
+            label.textContent = prev;
+          }, 2200);
+        }
+      }
+
+      showToast('IP zkopírována', 'Adresa ' + ip + ' je zkopírována do schránky.');
+    }
+
+    function formatThousands(val) {
+      return Number(val).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    }
+
+    // Výpočet odměn v kalkulačce
+    function recalcRewards() {
+      const hours = parseInt(document.getElementById('slider-hours').value, 10) || 1;
+      const streak = parseInt(document.getElementById('slider-streak').value, 10) || 1;
+
+      document.getElementById('label-hours').textContent = hours >= 16 ? '16+ hodin' : hours + '. hodina';
+      document.getElementById('label-streak').textContent = streak >= 31 ? 'Den 31+' : 'Den ' + streak;
+
+      let sumHours = 0;
+      let currentRate = 1000;
+      for (let h = 1; h <= hours; h++) {
+        currentRate = h >= 16 ? 5000 : 1000 + (h - 1) * 250;
+        sumHours += currentRate;
+      }
+
+      let dailyAmount = 2000;
+      if (streak <= 28) {
+        dailyAmount = 2000 + (streak - 1) * 1000;
+      } else if (streak === 29) {
+        dailyAmount = 40000;
+      } else if (streak === 30) {
+        dailyAmount = 60000;
+      } else {
+        dailyAmount = 62000;
+      }
+
+      document.getElementById('out-hour-rate').textContent = formatThousands(currentRate);
+      document.getElementById('out-hour-sum').textContent = formatThousands(sumHours);
+      document.getElementById('out-daily-amt').textContent = formatThousands(dailyAmount) + ' + 4–8 itemů';
+    }
+
+    // ===== VANOCE START – odpočet do Štědrého dne =====
+    function updateXmasCountdown() {
+      const el = document.getElementById('xmas-countdown');
+      if (!el) return;
+      const now = new Date();
+      const eve = new Date(now.getFullYear(), 11, 24);
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const days = Math.round((eve - today) / 86400000);
+      if (days > 1 && days < 5) el.textContent = days + ' dny';
+      else if (days > 4) el.textContent = days + ' dní';
+      else if (days === 1) el.textContent = 'Zítra!';
+      else if (days === 0) el.textContent = 'Dnes je Štědrý den! 🎁';
+      else el.textContent = 'Veselé Vánoce! 🎄';
+    }
+    // ===== VANOCE END =====
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateXmasCountdown(); // VANOCE
+      recalcRewards();
+      const initialHashView = window.location.hash.replace(/^#/, '');
+      if (initialHashView === 'konvoje') {
+        navigateTo('pomocnik', false);
+        selectHelperTopic('konvoje');
+      } else {
+        navigateTo(initialHashView || 'prehled', !initialHashView);
+      }
+    });
+  </script>
+</body>
+</html>
